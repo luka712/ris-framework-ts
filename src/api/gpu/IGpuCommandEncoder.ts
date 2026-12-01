@@ -1,4 +1,4 @@
-import type { IDisposable, ITexture2D, ITexture2DArray } from "../_export";
+import type { ICubeTexture, IDisposable, ITexture2D, ITexture2DArray } from "../_export";
 
 /**
  * One side of a texture to texture copy.
@@ -6,7 +6,7 @@ import type { IDisposable, ITexture2D, ITexture2DArray } from "../_export";
  */
 export interface ITextureCopyRegion {
     /** The texture. */
-    texture: ITexture2D | ITexture2DArray;
+    texture: ITexture2D | ITexture2DArray | ICubeTexture;
 
     /** The mip level. By default 0. */
     mipLevel?: number;

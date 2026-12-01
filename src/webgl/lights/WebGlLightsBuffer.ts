@@ -195,9 +195,9 @@ export class WebGlLightsBuffer implements LightsBuffer {
             this._writeColor(offset, light?.color, light?.intensity ?? 0);
             this._data[offset + 3] = 0;
 
-            // vec3 direction (world space, from the transform)
+            // vec3 direction (world space)
             if (light) {
-                light.getDirection(_v);
+                vec3.copy(_v, light.direction);
             } else {
                 vec3.zero(_v);
             }
@@ -218,9 +218,9 @@ export class WebGlLightsBuffer implements LightsBuffer {
             // An empty slot keeps constant at 1 so the shader never divides by zero.
             this._data[offset + 3] = light ? light.constant : 1;
 
-            // vec3 position (world space, from the transform), float linear
+            // vec3 position (world space), float linear
             if (light) {
-                light.getPosition(_v);
+                vec3.copy(_v, light.position);
             } else {
                 vec3.zero(_v);
             }

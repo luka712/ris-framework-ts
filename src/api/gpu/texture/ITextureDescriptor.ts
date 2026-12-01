@@ -4,6 +4,22 @@ import type { vec2 } from "gl-matrix";
 import type { ColorSpace } from "../enums.ts";
 import type { IGpuCommandEncoder } from "../IGpuCommandEncoder.ts";
 
+/** The cube texture data descriptor for one mip level (six faces). */
+export interface ICubeTextureDataDescriptor {
+    /** The positive X face data. */
+    positiveX: Uint8Array;
+    /** The negative X face data. */
+    negativeX: Uint8Array;
+    /** The positive Y face data. */
+    positiveY: Uint8Array;
+    /** The negative Y face data. */
+    negativeY: Uint8Array;
+    /** The positive Z face data. */
+    positiveZ: Uint8Array;
+    /** The negative Z face data. */
+    negativeZ: Uint8Array;
+}
+
 /** The texture descriptor. Every field is optional; factories fill in the defaults for missing fields. */
 export interface ITextureDescriptor {
 
@@ -74,6 +90,12 @@ export interface ITextureDescriptor {
      * By default, it is undefined.
      */
     dataArray?: Uint8Array[][];
+
+    /**
+     * The data per mip level for a cube texture (`dataCube[mipLevel]`). Ignored by 2D textures.
+     * By default, it is undefined.
+     */
+    dataCube?: ICubeTextureDataDescriptor[];
 
     /**
      * If defined, creates texture with given number of mipmap levels.

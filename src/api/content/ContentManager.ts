@@ -14,11 +14,12 @@ import {
     Color,
     type ICamera,
     type IDisposable, type ITexture2DArray,
+    type ICubeTexture, type ICubeTextureDataDescriptor,
 } from "../index.ts";
-import { ObjGeometryMapper } from "../loaders/ObjGeometryMapper.ts";
-import { ObjLoader } from "../loaders/ObjLoader.ts";
-import { Ktx2Factory } from "ris-ktx2";
-import type { IKtx2Texture } from "ris-ktx2";
+import {ObjGeometryMapper} from "../loaders/ObjGeometryMapper.ts";
+import {ObjLoader} from "../loaders/ObjLoader.ts";
+import {Ktx2Factory} from "ris-ktx2";
+import type {IKtx2Texture} from "ris-ktx2";
 
 const KTX2_EXTENSION = ".ktx2";
 
@@ -163,6 +164,92 @@ export class ContentManager implements IContentManager {
             format,
             textureDescriptor?.generateMipmaps ?? false
         );
+    }
+
+    /** @inheritDoc */
+    public async loadCubeTextureAsync(
+        positiveX: string,
+        negativeX: string,
+        positiveY: string,
+        negativeY: string,
+        positiveZ: string,
+        negativeZ: string,
+        descriptor?: ITextureDescriptor,
+        contentConfig?: ContentConfig,
+    ): Promise<ICubeTexture> {
+        // The descriptor's color space overrides the renderer's; an explicit format overrides both.
+        let format = descriptor?.preferredColorSpace
+            ? (descriptor.preferredColorSpace == ColorSpace.SRGB ? TextureFormat.RGBA8_UNORM_SRGB : TextureFormat.RGBA8_UNORM)
+            : this._framework.renderer.preferredTextureFormat;
+
+        if (descriptor?.textureFormat && descriptor.textureFormat != TextureFormat.UNDEFINED) {
+            format = descriptor.textureFormat;
+        }
+
+        const imageLoader = this._framework.imageLoader;
+        const result = await Promise.all([
+            imageLoader.loadAsync(positiveX, contentConfig?.keepDataCached),
+            imageLoader.loadAsync(negativeX, contentConfig?.keepDataCached),
+            imageLoader.loadAsync(positiveY, contentConfig?.keepDataCached),
+            imageLoader.loadAsync(negativeY, contentConfig?.keepDataCached),
+            imageLoader.loadAsync(positiveZ, contentConfig?.keepDataCached),
+            imageLoader.loadAsync(negativeZ, contentConfig?.keepDataCached),
+        ]);
+
+        const w = result[0].baseWidth;
+        const h = result[0].baseHeight;
+        for (let i = 1; i < result.length; i++) {
+            if (result[i].baseWidth != w || result[i].baseHeight != h) {
+                // TODO: remove from cache.
+                throw new Error(
+                    `ContentManager.loadCubeTextureAsync: face ${i} is ${result[i].baseWidth}x${result[i].baseHeight}; ` +
+                    `all faces must match the +X size ${w}x${h}.`);
+            }
+        }
+
+        return this._framework.textureFactory.createCubeTexture({
+            width: w,
+            height: h,
+            dataCube: [{
+                positiveX: result[0].getData(0) as Uint8Array,
+                negativeX: result[1].getData(0) as Uint8Array,
+                positiveY: result[2].getData(0) as Uint8Array,
+                negativeY: result[3].getData(0) as Uint8Array,
+                positiveZ: result[4].getData(0) as Uint8Array,
+                negativeZ: result[5].getData(0) as Uint8Array,
+            }],
+            label: descriptor?.label,
+            textureUsage: descriptor?.textureUsage,
+            textureFormat: format,
+            generateMipmaps: descriptor?.generateMipmaps ?? false,
+        });
+    }
+
+    /** @inheritDoc */
+    public async loadCubeTextureKtx2Async(
+        filePath: string,
+        desc?: ITextureDescriptor,
+        contentConfig?: ContentConfig,
+    ): Promise<ICubeTexture> {
+        const ktx2Texture = await this.loadKtx2Async(filePath);
+
+
+        return this._framework.textureFactory.createTexture2DArrayFromKtx2({
+            width: ktx2Texture.,
+            height: h,
+            dataCube: [{
+                positiveX: result[0].getData(0) as Uint8Array,
+                negativeX: result[1].getData(0) as Uint8Array,
+                positiveY: result[2].getData(0) as Uint8Array,
+                negativeY: result[3].getData(0) as Uint8Array,
+                positiveZ: result[4].getData(0) as Uint8Array,
+                negativeZ: result[5].getData(0) as Uint8Array,
+            }],
+            label: descriptor?.label,
+            textureUsage: descriptor?.textureUsage,
+            textureFormat: format,
+            generateMipmaps: descriptor?.generateMipmaps ?? false,
+        });
     }
 
     /**

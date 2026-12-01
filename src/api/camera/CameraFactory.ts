@@ -1,6 +1,5 @@
 import  {vec2} from "gl-matrix";
 import type { ICameraFactory } from "./ICameraFactory.ts";
-import type { Scene } from "../scene/Scene.ts";
 import type { IFramework } from "../IFramework.ts";
 import type { IOrthographicCamera } from "./IOrthographicCamera.ts";
 import {OrthographicCamera} from "./OrthographicCamera.ts";
@@ -46,8 +45,8 @@ export class CameraFactory implements ICameraFactory {
     }
 
     /** @inheritDoc */
-    public createPerspectiveCamera(descriptor?: PerspectiveCameraDescriptor, scene? : Scene): PerspectiveCamera {
-        const camera = new PerspectiveCamera(this._framework, descriptor, scene);
+    public createPerspectiveCamera(descriptor?: PerspectiveCameraDescriptor): PerspectiveCamera {
+        const camera = new PerspectiveCamera(this._framework, descriptor);
         camera.initialize();
 
         return camera;

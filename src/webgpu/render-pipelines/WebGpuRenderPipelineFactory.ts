@@ -7,6 +7,7 @@ import type {
     IMainRenderTargetRenderPipeline,
     IPrimitiveState,
     IRenderPipelineFactory,
+    ISkyboxRenderPipeline,
     ISpriteRenderPipeline,
     ITexture2D,
     IUniformBuffer,
@@ -19,6 +20,7 @@ import {WebGpuUnlitTextureArrayRenderPipeline} from "./material/WebGpuUnlitTextu
 import {WebGpuSpriteRenderPipeline} from "./sprite/WebGpuSpriteRenderPipeline.ts";
 import {WebGpuInspectTextureArrayRenderPipeline} from "./inspect/WebGpuInspectTextureArrayRenderPipeline.ts";
 import {WebGpuInspectTextureMipsRenderPipeline} from "./inspect/WebGpuInspectTextureMipsRenderPipeline.ts";
+import {WebGpuSkyboxRenderPipeline} from "./WebGpuSkyboxRenderPipeline.ts";
 
 /**
  * The WebGPU render pipeline factory. Implements the main render target, unlit, unlit texture array, sprite, inspect texture mips and inspect texture array pipelines.
@@ -68,6 +70,16 @@ export class WebGpuRenderPipelineFactory implements IRenderPipelineFactory {
     /** @inheritDoc */
     public createSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISpriteRenderPipeline {
         const pipeline = new WebGpuSpriteRenderPipeline(this._framework, projectionViewBuffer);
+        pipeline.initialize();
+        return pipeline;
+    }
+
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    public createSkyboxRenderPipeline(projectionBuffer: IUniformBuffer, viewBuffer: IUniformBuffer): ISkyboxRenderPipeline {
+        const pipeline = new WebGpuSkyboxRenderPipeline(this._framework, projectionBuffer, viewBuffer);
         pipeline.initialize();
         return pipeline;
     }

@@ -1,7 +1,7 @@
 import type { IMesh } from "./IMesh.ts";
 import type { IMaterial } from "../material/IMaterial.ts";
 import type { IUniformBuffer } from "../gpu/buffers/IUniformBuffer.ts";
-import type {ISceneObject} from "../scene/ISceneObject.ts";
+import type {Transform} from "../scene/Transform.ts";
 
 /**
  * A mesh that can be drawn: a mesh plus an optional material, an index range and sub meshes.
@@ -12,10 +12,13 @@ import type {ISceneObject} from "../scene/ISceneObject.ts";
  * - The transform (position, rotation, scale) and the model buffer live on the root and are shared by all sub meshes,
  *   so a mesh uploads its model matrix once per change, whatever the number of materials.
  * - Disposing the root disposes the sub meshes and the buffers once. Materials are not disposed by the mesh
- *   (a `SceneMesh` does that).
+ *   (a `MeshNode` does that).
  * @public
  */
-export interface IRenderableMesh extends IMesh, ISceneObject {
+export interface IRenderableMesh extends IMesh {
+
+    /** The transform. Sub meshes share the root's transform. */
+    transform: Transform;
 
     /** The material, if any. A root mesh made only of sub meshes has none. */
     material?: IMaterial;

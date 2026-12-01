@@ -9,3 +9,4 @@ export * from "./UnlitTextureArrayMaterial.ts"
 export * from "./IUnlitMaterialDescriptor.ts";
 export * from "./ForwardBlinnPhongMaterial.ts"
 export * from "./ILightsMaterial.ts"
+export * from "./SkyboxMaterial.ts"

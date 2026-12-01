@@ -2,10 +2,13 @@ import type { IDisposable } from "../core/IDisposable.ts";
 import {mat4, vec3} from "gl-matrix"
 import type { IUniformBuffer } from "../gpu/buffers/IUniformBuffer.ts";
 import {GameTime} from "../time/GameTime.ts";
-import type {ISceneObject} from "../scene/ISceneObject.ts";
+import type {Transform} from "../scene/Transform.ts";
 
 /** The camera interface. */
-export interface ICamera extends ISceneObject, IDisposable {
+export interface ICamera extends IDisposable {
+
+    /** The camera transform. */
+    readonly transform: Transform;
 
     /**
      * The projection matrix.
@@ -51,7 +54,7 @@ export interface ICamera extends ISceneObject, IDisposable {
 
     /**
      * Moves the camera: writes `transform.position` from a world position (converted into the parent's space
-     * when the transform has a `TransformNode` parent). Re-aims at the target when one was set with {@link setTarget},
+     * when the transform has a parent). Re-aims at the target when one was set with {@link setTarget},
      * keeping the old eye/target behaviour; otherwise the rotation is kept.
      * @param eye The world position.
      */

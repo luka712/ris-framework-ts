@@ -1,9 +1,11 @@
 import { WebGlMainRenderTargetRenderPipeline } from "./WebGlMainRenderTargetRenderPipeline.ts";
 import { WebGlSpriteRenderPipeline } from "./sprite/WebGlSpriteRenderPipeline.ts";
+import { WebGlSkyboxRenderPipeline } from "./WebGlSkyboxRenderPipeline.ts";
 import type {
     IFramework,
     IInspectTextureMipsRenderPipeline,
     IMainRenderTargetRenderPipeline, IPrimitiveState, IRenderPipelineFactory,
+    ISkyboxRenderPipeline,
     ISpriteRenderPipeline, ITexture2D,
     IUniformBuffer,
     IUnlitRenderPipeline,
@@ -109,6 +111,13 @@ export class WebGlRenderPipelineFactory implements IRenderPipelineFactory {
     /** @inheritdoc */
     public createSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISpriteRenderPipeline {
         const renderPipeline = new WebGlSpriteRenderPipeline(this._framework, projectionViewBuffer);
+        renderPipeline.initialize();
+        return renderPipeline;
+    }
+
+    /** @inheritdoc */
+    public createSkyboxRenderPipeline(projectionBuffer: IUniformBuffer, viewBuffer: IUniformBuffer): ISkyboxRenderPipeline {
+        const renderPipeline = new WebGlSkyboxRenderPipeline(this._framework, projectionBuffer, viewBuffer);
         renderPipeline.initialize();
         return renderPipeline;
     }

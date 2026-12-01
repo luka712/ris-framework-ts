@@ -3,7 +3,6 @@ import { vec3 } from "gl-matrix";
 import { CameraFactory } from "../src/api/camera/CameraFactory.ts";
 import type { IFramework } from "../src/api/IFramework.ts";
 import { PerspectiveCamera } from "../src/api/camera/PerspectiveCamera.ts";
-import type { Scene } from "../src/api/scene/Scene.ts";
 
 function fakeFramework() {
     const createUniformBuffer = vi.fn((data: ArrayLike<number>) => ({ data: Array.from(data), update: vi.fn(), dispose: vi.fn() }));
@@ -41,17 +40,10 @@ describe("CameraFactory.createPerspectiveCamera", () => {
         expect([camera.aspectRatio, camera.nearPlane, camera.farPlane]).toEqual([1, 0.01, 1000]);
         expect([...camera.transform.position]).toEqual([0, 0, -3]);
     });
-
-    it("assigns itself as the scene camera when a scene is given", () => {
-        const scene = { camera: undefined, add(this: { camera: unknown }, item: unknown) { this.camera = item; } } as unknown as Scene;
-        const camera = new CameraFactory(fakeFramework().framework).createPerspectiveCamera({ fov: 45 }, scene);
-        expect(scene.camera).toBe(camera);
-        expect(camera.fieldOfView).toBeCloseTo(Math.PI / 4);
-    });
 });
 
 describe("PerspectiveCamera constructor", () => {
-    it("applies the descriptor without a scene", () => {
+    it("applies the descriptor", () => {
         const camera = new PerspectiveCamera(fakeFramework().framework, { fov: 90, aspectRatio: 2, near: 1, far: 10, position: [1, 2, 3] });
         expect(camera.fieldOfView).toBeCloseTo(Math.PI / 2);
         expect([camera.aspectRatio, camera.nearPlane, camera.farPlane]).toEqual([2, 1, 10]);

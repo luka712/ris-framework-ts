@@ -4,7 +4,7 @@ import {vec3, mat4} from "gl-matrix";
 import type { IUniformBuffer } from "../gpu/buffers/IUniformBuffer.ts";
 import {BufferUsage} from "../gpu/buffers/BufferUsage.ts";
 import {GameTime} from "../time/GameTime.ts";
-import {TransformNode} from "../scene/node/TransformNode.ts";
+import {Transform} from "../scene/Transform.ts";
 import {CameraAim, CameraTransformUtilities} from "./CameraTransformUtilities.ts";
 
 /**
@@ -38,7 +38,7 @@ export class OrthographicCamera implements IOrthographicCamera {
      * the view matrix is `inverse(T * R)` of `transform.modelMatrix` (scale is ignored).
      * By default, at (0, 0, 1) looking down -Z at the origin.
      */
-    public transform = new TransformNode();
+    public transform = new Transform();
 
     /** The unit direction the camera looks in, from the transform. */
     public get direction(): vec3 {

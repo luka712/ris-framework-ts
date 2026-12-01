@@ -1,4 +1,5 @@
 export * from "./ISpriteRenderPipeline.ts";
+export * from "./ISkyboxRenderPipeline.ts";
 export * from "./IMainRenderTargetRenderPipeline.ts";
 export * from "./IRenderPipelineFactory.ts";
 export * from "./IRenderPipeline.ts";

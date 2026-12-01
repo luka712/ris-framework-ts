@@ -8,7 +8,7 @@ import type {IVertexBuffer} from "../gpu/buffers/IVertexBuffer.ts";
 import type {IIndexBuffer} from "../gpu/buffers/IIndexBuffer.ts";
 import type {GeometryFormat} from "../geometry/GeometryFormat.ts";
 import {BufferUsage} from "../gpu/buffers/BufferUsage.ts";
-import {TransformNode} from "../scene/node/TransformNode.ts";
+import {Transform} from "../scene/Transform.ts";
 
 /**
  * A mesh that can be drawn. See {@link IRenderableMesh}.
@@ -36,14 +36,14 @@ export class RenderableMesh extends Mesh implements IRenderableMesh {
     /** @inheritDoc */
     public readonly indexCount: number;
 
-    private _transform = new TransformNode();
+    private _transform = new Transform();
 
     /** @inheritDoc A sub mesh returns (and sets) the root's transform. */
-    public get transform(): TransformNode {
+    public get transform(): Transform {
         return this._root._transform;
     }
 
-    public set transform(value: TransformNode) {
+    public set transform(value: Transform) {
         this._root._transform = value;
     }
 

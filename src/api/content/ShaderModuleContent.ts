@@ -2,6 +2,8 @@ import mainRenderTargetVS from "../../../shaders/glsl/main_render_target_vs.glsl
 import mainRenderTargetFS from "../../../shaders/glsl/main_render_target_fs.glsl?raw";
 import spriteVS from "../../../shaders/glsl/sprite_vs.glsl?raw";
 import spriteFS from "../../../shaders/glsl/sprite_fs.glsl?raw";
+import skyboxVS from "../../../shaders/glsl/skybox_vs.glsl?raw";
+import skyboxFS from "../../../shaders/glsl/skybox_fs.glsl?raw";
 import inspectTextureMipsVS from "../../../shaders/glsl/inspect/inspect_texture_mips_vs.glsl?raw";
 import inspectTextureMipsFS from "../../../shaders/glsl/inspect/inspect_texture_mips_fs.glsl?raw";
 import inspectTextureArrayVS from "../../../shaders/glsl/inspect/inspect_texture_array_vs.glsl?raw";
@@ -62,6 +64,12 @@ export const GlslShaderModuleContent : {[id: string]: InternalShader} = {
         "reflection": {}
     },
 
+    skybox: {
+        vertex: skyboxVS,
+        fragment: skyboxFS,
+        reflection: {}
+    },
+
     inspect_texture_mips: {
         vertex: inspectTextureMipsVS,
         fragment: inspectTextureMipsFS,
@@ -108,6 +116,7 @@ import forwardBlinnPhongMaterial from "../../../shaders/wgsl/forward_blinn_phong
 import sprite from "../../../shaders/wgsl/sprite.wgsl?raw";
 import inspectTextureMips from "../../../shaders/wgsl/inspect/inspect_texture_mips.wgsl?raw";
 import inspectTextureArrayWgsl from "../../../shaders/wgsl/inspect/inspect_texture_array.wgsl?raw";
+import skyboxWgsl from "../../../shaders/wgsl/skybox.wgsl?raw";
 import colorConversionWgsl from "../../../shaders/wgsl/modules/color_conversion.wgsl?raw";
 import resizeWgsl from "../../../shaders/wgsl/modules/resize.wgsl?raw";
 import downsampleTextureWgsl from "../../../shaders/wgsl/utilities/downsample_texture.wgsl?raw";
@@ -130,6 +139,7 @@ export const WgslShaderModuleContent: { [id: string]: InternalShader } = {
     sprite: { shader: sprite },
     inspect_texture_mips: { shader: inspectTextureMips },
     inspect_texture_array: { shader: inspectTextureArrayWgsl },
+    skybox: { shader: skyboxWgsl },
     color_conversion: {
         path: "modules/color_conversion.wgsl",
         shader: colorConversionWgsl,

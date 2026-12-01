@@ -7,6 +7,7 @@ import {UnlitMaterial} from "./UnlitMaterial.ts";
 import {UnlitTextureArrayMaterial} from "./UnlitTextureArrayMaterial.ts";
 import type {IUnlitMaterialDescriptor} from "./IUnlitMaterialDescriptor.ts";
 import {ForwardBlinnPhongMaterial, type ForwardBlinnPhongMaterialDescriptor} from "./ForwardBlinnPhongMaterial.ts";
+import {SkyboxMaterial, type SkyboxMaterialDescriptor} from "./SkyboxMaterial.ts";
 
 /**
  * The material factory.
@@ -48,5 +49,13 @@ export class MaterialFactory implements IMaterialFactory {
     /** @inheritDoc */
     public createForwardBlinnPhongMaterial(descriptor: ForwardBlinnPhongMaterialDescriptor): ForwardBlinnPhongMaterial {
         return new ForwardBlinnPhongMaterial(this._framework, descriptor);
+    }
+
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    public createSkyboxMaterial(descriptor?: SkyboxMaterialDescriptor): SkyboxMaterial {
+        return new SkyboxMaterial(this._framework, descriptor);
     }
 }

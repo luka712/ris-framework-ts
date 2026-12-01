@@ -1,5 +1,5 @@
-import type { IGeometry } from "./IGeometry.ts";
-import {vec2} from "gl-matrix";
+import type {IGeometry} from "./IGeometry.ts";
+import {vec2, vec3} from "gl-matrix";
 
 /**
  * The geometry descriptor.
@@ -28,20 +28,30 @@ export interface GeometryDescriptor {
  */
 export interface IGeometryBuilder {
 
-/**
- * Creates the geometry of a quad.
- * @param scale - The scale of the quad. If omitted it is set to (1,1).
- * @param counterClockwise - True for counter-clockwise winding (the default), false for clockwise.
- * @returns The geometry.
- */
-  quadGeometry(scale?: vec2, counterClockwise?: boolean): IGeometry;
-  
-/**
- * Creates geometry from a plain descriptor.
- * Attributes a material's geometry format needs but the descriptor lacks are filled with defaults:
- * white colours, zero texture coordinates and zero normals.
- * @param descriptor - The geometry descriptor. Its arrays are copied.
- * @returns The geometry.
- */
-  create(descriptor: GeometryDescriptor): IGeometry;
+    /**
+     * Creates the geometry of a quad.
+     * @param scale - The scale of the quad. If omitted it is set to (1,1).
+     * @param counterClockwise - True for counter-clockwise winding (the default), false for clockwise.
+     * @returns The geometry.
+     */
+    quadGeometry(scale?: vec2, counterClockwise?: boolean): IGeometry;
+
+    /**
+     * Creates the geometry of a cube.
+     * Unit cube centred at the origin (-0.5..0.5 on each axis before scale).
+     * Uses 24 vertices (4 per face) so each face has its own normals and UVs.
+     * @param scale - The scale of the cube. If omitted it is set to (1,1,1).
+     * @param counterClockwise - True for outward counter-clockwise winding (the default), false for clockwise.
+     * @returns The geometry.
+     */
+    cubeGeometry(scale?: vec3, counterClockwise?: boolean): IGeometry;
+
+    /**
+     * Creates geometry from a plain descriptor.
+     * Attributes a material's geometry format needs but the descriptor lacks are filled with defaults:
+     * white colours, zero texture coordinates and zero normals.
+     * @param descriptor - The geometry descriptor. Its arrays are copied.
+     * @returns The geometry.
+     */
+    create(descriptor: GeometryDescriptor): IGeometry;
 }

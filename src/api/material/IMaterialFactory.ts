@@ -5,6 +5,7 @@ import {UnlitMaterial} from "./UnlitMaterial.ts";
 import {UnlitTextureArrayMaterial} from "./UnlitTextureArrayMaterial.ts";
 import type {IUnlitMaterialDescriptor} from "./IUnlitMaterialDescriptor.ts";
 import type {ForwardBlinnPhongMaterial, ForwardBlinnPhongMaterialDescriptor} from "./ForwardBlinnPhongMaterial.ts";
+import type {SkyboxMaterial, SkyboxMaterialDescriptor} from "./SkyboxMaterial.ts";
 
 /**
  * The material factory.
@@ -52,4 +53,11 @@ export interface IMaterialFactory {
      * @returns The Forward Blinn-Phong Material.
      */
     createForwardBlinnPhongMaterial(descriptor: ForwardBlinnPhongMaterialDescriptor): ForwardBlinnPhongMaterial;
+
+    /**
+     * Creates a skybox material.
+     * @param descriptor The skybox material descriptor with projection view buffer, texture and sampler.
+     * @returns The Skybox Material.
+     */
+    createSkyboxMaterial(descriptor?: SkyboxMaterialDescriptor): SkyboxMaterial;
 }

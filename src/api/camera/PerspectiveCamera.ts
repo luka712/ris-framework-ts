@@ -5,8 +5,7 @@ import {MathHelper} from "../utilities/MathHelper.ts";
 import {BufferUsage} from "../gpu/buffers/BufferUsage.ts";
 import type { IUniformBuffer } from "../gpu/buffers/IUniformBuffer.ts";
 import {GameTime} from "../time/GameTime.ts";
-import type {Scene} from "../scene/Scene.ts";
-import {TransformNode} from "../scene/node/TransformNode.ts";
+import {Transform} from "../scene/Transform.ts";
 import {CameraAim, CameraTransformUtilities} from "./CameraTransformUtilities.ts";
 
 /**
@@ -64,12 +63,10 @@ export class PerspectiveCamera implements ICamera {
      * @param framework The framework.
      * @param descriptor The optional descriptor; omitted fields use the defaults documented on {@link PerspectiveCameraDescriptor}.
      *                   `fov` is in degrees; {@link fieldOfView} holds it in radians. Vectors are copied.
-     * @param scene The optional scene; the camera assigns itself as `scene.camera`.
      */
     public constructor(
         framework: IFramework,
-        descriptor?: PerspectiveCameraDescriptor,
-        scene?: Scene) {
+        descriptor?: PerspectiveCameraDescriptor) {
         this._framework = framework;
         this.fieldOfView = MathHelper.toRadians(descriptor?.fov ?? 60);
         this.aspectRatio = descriptor?.aspectRatio ?? 1;
@@ -80,9 +77,6 @@ export class PerspectiveCamera implements ICamera {
             this.setUp(descriptor.up);
         }
         this.setTarget(descriptor?.target ?? [0, 0, 0]);
-        if (scene) {
-            scene.add(this);
-        }
 
         this._updateMatrices();
     }
@@ -154,7 +148,7 @@ export class PerspectiveCamera implements ICamera {
      * the view matrix is `inverse(T * R)` of `transform.modelMatrix` (scale is ignored).
      * By default, at (0, 0, -3) looking at the origin.
      */
-    public transform = new TransformNode();
+    public transform = new Transform();
 
     /** The unit direction the camera looks in, from the transform. */
     public get direction(): vec3 {

@@ -1,9 +1,10 @@
-import type {ITexture2D, ITexture2DArray, ITextureDescriptor} from "../../api/index.ts";
+import type {ICubeTexture, ITexture2D, ITexture2DArray, ITextureDescriptor} from "../../api/index.ts";
 import {State, TextureUsage} from "../../api/index.ts";
 import type {IDisposable} from "../../api/core/IDisposable.ts";
 import {ATextureFactory} from "../../api/gpu/texture/ATextureFactory.ts";
 import {WebGpuTexture2D} from "./WebGpuTexture2D.ts";
 import {WebGpuTexture2DArray} from "./WebGpuTexture2DArray.ts";
+import {WebGpuCubeTexture} from "./WebGpuCubeTexture.ts";
 
 /**
  * A WebGPU texture factory.
@@ -26,6 +27,16 @@ export class WebGpuTextureFactory extends ATextureFactory implements IDisposable
     /** @inheritDoc */
     protected _createAndInitializeTexture2DArray(descriptor: ITextureDescriptor): ITexture2DArray {
         const tex = new WebGpuTexture2DArray(this._framework, descriptor);
+        tex.initialize();
+        return tex;
+    }
+
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    protected _createAndInitializeCubeTexture(descriptor: ITextureDescriptor): ICubeTexture {
+        const tex = new WebGpuCubeTexture(this._framework, descriptor);
         tex.initialize();
         return tex;
     }

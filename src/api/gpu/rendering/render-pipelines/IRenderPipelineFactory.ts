@@ -2,6 +2,7 @@ import type { ITexture2D } from "../../texture/ITexture2D.ts";
 import type { IMainRenderTargetRenderPipeline } from "./IMainRenderTargetRenderPipeline.ts";
 import type { IUniformBuffer } from "../../buffers/IUniformBuffer.ts";
 import type { ISpriteRenderPipeline } from "./ISpriteRenderPipeline.ts";
+import type { ISkyboxRenderPipeline } from "./ISkyboxRenderPipeline.ts";
 import type { IInspectTextureMipsRenderPipeline } from "./inspect/IInspectTextureMipsRenderPipeline.ts";
 import type { IUnlitRenderPipeline } from "./IUnlitRenderPipeline.ts";
 import type { IPrimitiveState } from "../primitive/IPrimitiveState.ts";
@@ -58,6 +59,14 @@ export interface IRenderPipelineFactory {
      * @returns The sprite render pipeline.
      */
     createSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISpriteRenderPipeline;
+
+    /**
+     * Creates the skybox render pipeline.
+     * @param projectionBuffer - The projection buffer (std140 `mat4`), e.g. `camera.projectionBuffer`.
+     * @param viewBuffer - The view buffer (std140 `mat4`), e.g. `camera.viewBuffer`. Translation is stripped in the shader.
+     * @returns The skybox render pipeline.
+     */
+    createSkyboxRenderPipeline(projectionBuffer: IUniformBuffer, viewBuffer: IUniformBuffer): ISkyboxRenderPipeline;
 
     /**
      * Creates the inspect texture mip level pipeline.
