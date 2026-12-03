@@ -14,7 +14,7 @@ import {
     Color,
     type ICamera,
     type IDisposable, type ITexture2DArray,
-    type ICubeTexture, type ICubeTextureDataDescriptor,
+    type ICubeTexture,
 } from "../index.ts";
 import {ObjGeometryMapper} from "../loaders/ObjGeometryMapper.ts";
 import {ObjLoader} from "../loaders/ObjLoader.ts";
@@ -232,24 +232,16 @@ export class ContentManager implements IContentManager {
         contentConfig?: ContentConfig,
     ): Promise<ICubeTexture> {
         const ktx2Texture = await this.loadKtx2Async(filePath);
-
-
-        return this._framework.textureFactory.createTexture2DArrayFromKtx2({
-            width: ktx2Texture.,
-            height: h,
-            dataCube: [{
-                positiveX: result[0].getData(0) as Uint8Array,
-                negativeX: result[1].getData(0) as Uint8Array,
-                positiveY: result[2].getData(0) as Uint8Array,
-                negativeY: result[3].getData(0) as Uint8Array,
-                positiveZ: result[4].getData(0) as Uint8Array,
-                negativeZ: result[5].getData(0) as Uint8Array,
-            }],
-            label: descriptor?.label,
-            textureUsage: descriptor?.textureUsage,
-            textureFormat: format,
-            generateMipmaps: descriptor?.generateMipmaps ?? false,
-        });
+        const tex = this._framework.textureFactory.createCubeTextureFromKtx2(
+            ktx2Texture,
+            desc?.textureFormat,
+            desc?.preferredColorSpace,
+            desc?.label,
+            desc?.generateMipmaps);
+        if (contentConfig?.keepDataCached !== true) {
+            ktx2Texture.delete();
+        }
+        return tex;
     }
 
     /**
