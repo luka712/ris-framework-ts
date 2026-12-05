@@ -157,8 +157,8 @@ export abstract class ATextureFactory implements ITextureFactory {
         }
 
         const textureDescriptor: ITextureDescriptor = {
-            width: ktxTexture.width,
-            height: ktxTexture.height,
+            width: ktxTexture.baseWidth,
+            height: ktxTexture.baseHeight,
             data,
             textureFormat: resolved.textureFormat,
             blockSize: resolved.blockSize,
@@ -201,8 +201,8 @@ export abstract class ATextureFactory implements ITextureFactory {
         }
 
         const desc: ITextureDescriptor = {
-            width: ktxTexture.width,
-            height: ktxTexture.height,
+            width: ktxTexture.baseWidth,
+            height: ktxTexture.baseHeight,
             layers,
             dataArray,
             textureFormat: resolved.textureFormat,
@@ -427,8 +427,8 @@ export abstract class ATextureFactory implements ITextureFactory {
         }
 
         const desc: ITextureDescriptor = {
-            width: ktxTexture.width,
-            height: ktxTexture.height,
+            width: ktxTexture.baseWidth,
+            height: ktxTexture.baseHeight,
             dataCube,
             textureFormat: resolved.textureFormat,
             blockSize: resolved.blockSize,
