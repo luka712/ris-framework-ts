@@ -47,6 +47,18 @@ export interface IGeometryBuilder {
     cubeGeometry(scale?: vec3, counterClockwise?: boolean): IGeometry;
 
     /**
+     * Creates the geometry of a UV sphere centred at the origin.
+     * The seam column is duplicated so UVs wrap cleanly (u around, v from top to bottom).
+     * @param radius - The radius. If omitted it is 0.5 (matching the unit cube).
+     * @param widthSegments - Meridians around the sphere. If omitted it is 32. Must be at least 3.
+     * @param heightSegments - Parallels from pole to pole. If omitted it is 16. Must be at least 2.
+     * @param counterClockwise - True for outward counter-clockwise winding (the default), false for clockwise.
+     * @returns The geometry.
+     * @ai-generated
+     */
+    sphereGeometry(radius?: number, widthSegments?: number, heightSegments?: number, counterClockwise?: boolean): IGeometry;
+
+    /**
      * Creates geometry from a plain descriptor.
      * Attributes a material's geometry format needs but the descriptor lacks are filled with defaults:
      * white colours, zero texture coordinates and zero normals.

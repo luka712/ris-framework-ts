@@ -125,6 +125,78 @@ export class GeometryBuilder implements IGeometryBuilder {
         return geometry;
     }
 
+    /**
+     * @inheritdoc
+     * @ai-generated
+     */
+    public sphereGeometry(radius: number = 0.5, widthSegments: number = 32, heightSegments: number = 16, counterClockwise: boolean = true): IGeometry {
+        if (!(radius > 0)) {
+            throw new Error(`GeometryBuilder.sphereGeometry: radius is ${radius}; it must be greater than 0.`);
+        }
+        if (!(widthSegments >= 3)) {
+            throw new Error(`GeometryBuilder.sphereGeometry: widthSegments is ${widthSegments}; it must be at least 3.`);
+        }
+        if (!(heightSegments >= 2)) {
+            throw new Error(`GeometryBuilder.sphereGeometry: heightSegments is ${heightSegments}; it must be at least 2.`);
+        }
+
+        const columns = widthSegments + 1;
+        const rows = heightSegments + 1;
+        const geometry = new BaseGeometry();
+        geometry.vertexCount = columns * rows;
+        geometry.positions = [];
+        geometry.normals = [];
+        geometry.textureCoords = [];
+        geometry.colors = [];
+        geometry.indices = [];
+
+        for (let y = 0; y < rows; y++) {
+            const v = y / heightSegments;
+            const theta = v * Math.PI;
+            const sinTheta = Math.sin(theta);
+            const ny = Math.cos(theta);
+            for (let x = 0; x < columns; x++) {
+                const u = x / widthSegments;
+                const phi = u * Math.PI * 2;
+                const nx = Math.cos(phi) * sinTheta;
+                const nz = Math.sin(phi) * sinTheta;
+                geometry.positions.push(radius * nx, radius * ny, radius * nz);
+                geometry.normals.push(nx, ny, nz);
+                geometry.textureCoords.push(u, v);
+                geometry.colors.push(1, 1, 1, 1);
+            }
+        }
+
+        for (let y = 0; y < heightSegments; y++) {
+            for (let x = 0; x < widthSegments; x++) {
+                const a = y * columns + x;
+                const b = a + 1;
+                const c = a + columns;
+                const d = c + 1;
+                const atNorth = y === 0;
+                const atSouth = y === heightSegments - 1;
+                if (counterClockwise) {
+                    // Looking from outside: TL, TR, BR and BR, BL, TL. Skip the degenerate pole triangle.
+                    if (!atNorth) {
+                        geometry.indices.push(a, b, d);
+                    }
+                    if (!atSouth) {
+                        geometry.indices.push(d, c, a);
+                    }
+                } else {
+                    if (!atNorth) {
+                        geometry.indices.push(d, b, a);
+                    }
+                    if (!atSouth) {
+                        geometry.indices.push(a, c, d);
+                    }
+                }
+            }
+        }
+
+        return geometry;
+    }
+
     /** @inheritdoc */
     public create(descriptor: GeometryDescriptor): IGeometry {
         const vertexCount = descriptor.positions.length / 3;
