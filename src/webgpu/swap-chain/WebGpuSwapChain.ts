@@ -1,6 +1,6 @@
 import {WebGpuConverter} from "../utilities/WebGpuConverter.ts";
 import { vec2 } from "gl-matrix";
-import { type ISwapChain, type ISwapChainDescriptor, TextureFormat } from "../../api";
+import { type ISwapChain, type ISwapChainDescriptor, OutputColorSpace, TextureFormat } from "../../api";
 import type { WebGpuGraphicsDevice } from "../WebGpuGraphicsDevice.ts";
 import { WebGpuUtilities } from "../utilities/WebGpuUtilities.ts";
 
@@ -10,9 +10,9 @@ import { WebGpuUtilities } from "../utilities/WebGpuUtilities.ts";
  * The canvas is configured as `rgba8unorm` instead of `navigator.gpu.getPreferredCanvasFormat()` (often `bgra8unorm`),
  * because the framework's {@link TextureFormat} has no BGRA format.
  *
- * The swap chain is always linear (RGBA8_UNORM), whatever the output color space: with sRGB output the renderer draws into the
- * main render target through its RGBA8_UNORM_SRGB view (the hardware encodes on write), and the main render target pipeline
- * copies the already encoded bytes through the RGBA8_UNORM view. Encoding here as well would encode twice.
+ * The canvas is configured with `rgba8unorm-srgb` as an extra view format. With {@link OutputColorSpace.SRGB} the main render
+ * target pipeline draws through that sRGB view, so the hardware encodes the linear values it writes; the shader does not encode.
+ * Otherwise it draws through the `rgba8unorm` view and values are presented as written.
  * @internal
  */
 export class WebGpuSwapChain implements ISwapChain {
@@ -22,18 +22,20 @@ export class WebGpuSwapChain implements ISwapChain {
     private _device: GPUDevice;
     private readonly _backBufferSize: vec2;
     private _currentView: GPUTextureView | null = null;
+    private _outputColorSpace: OutputColorSpace;
 
     /**
      * The constructor.
      * @param graphicsDevice The graphics device.
-     * @param _descriptor The swap chain descriptor. WebGPU canvases always present with FIFO, and the output color space is handled by the main render target view.
+     * @param descriptor The swap chain descriptor. WebGPU canvases always present with FIFO; `desiredOutputColorSpace` is the initial {@link outputColorSpace}.
      */
-    public constructor(graphicsDevice: WebGpuGraphicsDevice, _descriptor: ISwapChainDescriptor) {
+    public constructor(graphicsDevice: WebGpuGraphicsDevice, descriptor: ISwapChainDescriptor) {
         this._graphicsDevice = graphicsDevice;
         const canvas = graphicsDevice.canvasManager.canvas;
         this._context = graphicsDevice.context;
         this._device = graphicsDevice.device;
         this._backBufferSize = vec2.fromValues(canvas.width, canvas.height);
+        this._outputColorSpace = descriptor.desiredOutputColorSpace ?? OutputColorSpace.NONE;
         this._configure();
     }
 
@@ -43,13 +45,33 @@ export class WebGpuSwapChain implements ISwapChain {
             this._context,
             this._device,
             TextureFormat.RGBA8_UNORM,
-            [TextureFormat.RGBA8_UNORM],
+            [TextureFormat.RGBA8_UNORM_SRGB],
             this._graphicsDevice.alpha ? "premultiplied" : "opaque");
     }
 
-    /** The format of the canvas texture views. Always {@link TextureFormat.RGBA8_UNORM} (see the class comment). */
+    /**
+     * The output color space. With {@link OutputColorSpace.SRGB}, {@link currentTextureView} is the sRGB view and the
+     * hardware encodes on write. The main render target pipeline must be created after it is set.
+     * @ai-generated
+     */
+    public get outputColorSpace(): OutputColorSpace {
+        return this._outputColorSpace;
+    }
+
+    public set outputColorSpace(value: OutputColorSpace) {
+        if (value == this._outputColorSpace) {
+            return;
+        }
+        this._outputColorSpace = value;
+        this._currentView = null;
+    }
+
+    /**
+     * The format of the canvas texture views: {@link TextureFormat.RGBA8_UNORM_SRGB} for {@link OutputColorSpace.SRGB},
+     * {@link TextureFormat.RGBA8_UNORM} otherwise.
+     */
     public get textureFormat(): TextureFormat {
-        return TextureFormat.RGBA8_UNORM;
+        return this._outputColorSpace == OutputColorSpace.SRGB ? TextureFormat.RGBA8_UNORM_SRGB : TextureFormat.RGBA8_UNORM;
     }
 
     /** @inheritDoc */

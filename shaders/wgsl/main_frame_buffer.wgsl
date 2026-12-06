@@ -4,17 +4,13 @@
 // Bind groups (WebGpuMainRenderTargetRenderPipeline):
 //   group 0: binding 0 = texture, binding 1 = sampler, binding 2 = FragmentDataBuffer (fragment)
 
-#include "modules/color_conversion.wgsl"
-
 @group(0) @binding(0) var diffuseTexture : texture_2d<f32>;
 @group(0) @binding(1) var diffuseSampler : sampler;
 
-// std140 / 16 bytes: flipY, colorConversion, gamma, padding.
+// 16 bytes (uniform alignment): flipY, then padding.
 struct FragmentData {
     flipY : f32,
-    colorConversion : f32,
-    gamma : f32,
-    _pad : f32,
+    _pad : vec3<f32>,
 };
 
 @group(0) @binding(2) var<uniform> u_fragmentData : FragmentData;
@@ -48,9 +44,5 @@ fn main_fs(input : VertexOutput) -> @location(0) vec4<f32>
     if (u_fragmentData.flipY > 0.5) {
         uv = vec2<f32>(uv.x, 1.0 - uv.y);
     }
-    let color = textureSample(diffuseTexture, diffuseSampler, uv);
-    if (u_fragmentData.colorConversion > 0.5) {
-        return vec4<f32>(linearToGamma(color.rgb, u_fragmentData.gamma), color.a);
-    }
-    return color;
+    return textureSample(diffuseTexture, diffuseSampler, uv);
 }
