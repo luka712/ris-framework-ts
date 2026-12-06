@@ -45,7 +45,8 @@ export abstract class ATextureFactory implements ITextureFactory {
 
     /**
      * Picks the final texture format of a KTX2 texture and transcodes Basis Universal data to it.
-     * Shared by {@link createFromKtx2}, {@link createTexture2DArrayFromKtx2} and {@link createCubeTextureFromKtx2}.
+     * Shared by {@link createFromKtx2}, {@link createTexture2DArrayFromKtx2}, {@link createCubeTextureFromKtx2}
+     * and {@link createCubeTextureFacesFromKtx2}.
      * @param ktxTexture The ktx2 texture. Transcoded in place when it holds Basis Universal data.
      * @param textureFormat The desired texture format. `TextureFormat.UNDEFINED` picks the format from the GPU features.
      * @param colorSpace The color space override. `null` follows the file.
@@ -438,5 +439,55 @@ export abstract class ATextureFactory implements ITextureFactory {
         };
 
         return this._createAndInitializeCubeTexture(desc);
+    }
+
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    public createCubeTextureFacesFromKtx2(
+        ktxTexture: IKtx2Texture,
+        textureFormat = TextureFormat.UNDEFINED,
+        colorSpace: ColorSpace | null = null,
+        label?: string,
+        generateMipmaps?: boolean,
+    ): ITexture2D[] {
+        label = label ?? ktxTexture.filePath;
+        if (ktxTexture.numFaces !== 6) {
+            throw new Error(`ATextureFactory.createCubeTextureFacesFromKtx2: '${label ?? "unlabeled"}' has ${ktxTexture.numFaces} faces; a cubemap needs exactly 6.`);
+        }
+        if (ktxTexture.isArray || ktxTexture.numLayers > 1) {
+            throw new Error(`ATextureFactory.createCubeTextureFacesFromKtx2: '${label ?? "unlabeled"}' is a cubemap array (${ktxTexture.numLayers} layers); cubemap arrays are not supported.`);
+        }
+
+        const resolved = this._resolveKtx2Format(ktxTexture, textureFormat, colorSpace, "createCubeTextureFacesFromKtx2");
+
+        const singleLevel = ktxTexture.numLevels <= 1;
+        const compressed = TextureUtilities.isCompressedTextureFormat(resolved.textureFormat);
+        if (generateMipmaps === true && singleLevel && compressed) {
+            throw new Error(`ATextureFactory.createCubeTextureFacesFromKtx2: '${label ?? "unlabeled"}' has 1 mip level in block-compressed format ${resolved.textureFormat}; ` +
+                `mipmaps can't be generated on the GPU for compressed formats. Store the mip levels in the KTX2 file, pick an uncompressed textureFormat, or pass generateMipmaps false.`);
+        }
+        const generate = (generateMipmaps ?? false) && singleLevel && !compressed;
+
+        const faceNames = ["+X", "−X", "+Y", "−Y", "+Z", "−Z"];
+        const faces: ITexture2D[] = [];
+        for (let face = 0; face < 6; face++) {
+            const data: Uint8Array[] = [];
+            for (let level = 0; level < ktxTexture.numLevels; level++) {
+                data.push(ktxTexture.getImage(level, 0, face));
+            }
+            faces.push(this._createAndInitializeTexture({
+                width: ktxTexture.baseWidth,
+                height: ktxTexture.baseHeight,
+                data,
+                textureFormat: resolved.textureFormat,
+                blockSize: resolved.blockSize,
+                textureUsage: TextureUsage.TEXTURE_BINDING | TextureUsage.COPY_DST,
+                generateMipmaps: generate,
+                label: `${label ?? "unlabeled"} ${faceNames[face]}`,
+            }));
+        }
+        return faces;
     }
 }

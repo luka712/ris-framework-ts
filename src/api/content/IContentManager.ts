@@ -98,6 +98,17 @@ export interface IContentManager {
     loadCubeTextureKtx2Async(filePath: string, desc?: ITextureDescriptor, contentConfig?: ContentConfig): Promise<ICubeTexture>;
 
     /**
+     * Loads the six faces of a `.ktx2` cubemap (`numFaces === 6`) as individual 2D textures.
+     * Face order is +X, −X, +Y, −Y, +Z, −Z. `generateMipmaps` is passed to {@link ITextureFactory.createCubeTextureFacesFromKtx2} (false by default).
+     * @param filePath - The path to the `.ktx2` file. Also the label when `desc.label` is not set.
+     * @param desc - The texture descriptor. Only `textureFormat`, `preferredColorSpace`, `label`, `textureUsage` and `generateMipmaps` are used.
+     * By default, the format follows the file, and usage is `TEXTURE_BINDING | COPY_DST`.
+     * @param contentConfig - The content config. By default, data is not kept cached.
+     * @returns The six face textures, in face order.
+     */
+    loadCubeTextureFacesKtx2Async(filePath: string, desc?: ITextureDescriptor, contentConfig?: ContentConfig): Promise<ITexture2D[]>;
+
+    /**
      * Loads a plain mesh (geometry and buffers only, no material or transform) from an OBJ (Wavefront) file,
      * Materials (.mtl) are not loaded.
      * @param path The path or url to the .obj file.

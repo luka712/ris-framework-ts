@@ -244,6 +244,26 @@ export class ContentManager implements IContentManager {
         return tex;
     }
 
+    /** @inheritDoc */
+    public async loadCubeTextureFacesKtx2Async(
+        filePath: string,
+        desc?: ITextureDescriptor,
+        contentConfig?: ContentConfig,
+    ): Promise<ITexture2D[]> {
+        const ktx2Texture = await this.loadKtx2Async(filePath);
+
+        const faces = this._framework.textureFactory.createCubeTextureFacesFromKtx2(
+            ktx2Texture,
+            desc?.textureFormat,
+            desc?.preferredColorSpace,
+            desc?.label,
+            desc?.generateMipmaps);
+        if (contentConfig?.keepDataCached !== true) {
+            ktx2Texture.delete();
+        }
+        return faces;
+    }
+
     /**
      * Creates a texture from raw RGBA8 pixels. The format is always {@link TextureFormat.RGBA8_UNORM} (linear).
      * @param width The width in pixels.
