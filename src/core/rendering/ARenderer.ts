@@ -39,6 +39,7 @@ export abstract class ARenderer implements IRenderer {
     private readonly _currentBackBufferSize: vec2 = [0, 0];
     private _mainRenderPassDirty = true;
     protected _mainRenderTargetRequiresResize: boolean = false;
+    private _mainRenderTargetRequiresRecreate = false;
 
     // GPU resources.
     protected _swapChain: ISwapChain = null!;
@@ -113,10 +114,10 @@ export abstract class ARenderer implements IRenderer {
     }
 
     /**
-     * Switches the output color space without recreating the main render target.
-     * The main render target stays {@link TextureFormat.RGBA8_UNORM} (linear); the blit pipeline encodes to sRGB in the
-     * shader when this is {@link OutputColorSpace.SRGB} (see {@link IMainRenderTargetRenderPipeline.outputColorSpace}).
-     * {@link preferredTextureFormat} still follows this value for content loading.
+     * Switches the output color space. The main render target is {@link TextureFormat.RGBA8_UNORM_SRGB} for
+     * {@link OutputColorSpace.SRGB} (the hardware encodes on write and decodes on sampling) and
+     * {@link TextureFormat.RGBA8_UNORM} otherwise, so it is recreated at the end of the next frame, together with the blit pipeline.
+     * {@link preferredTextureFormat} follows this value for content loading.
      * @inheritDoc
      */
     public set outputColorSpace(colorSpace: OutputColorSpace) {
@@ -125,9 +126,9 @@ export abstract class ARenderer implements IRenderer {
         }
         this._outputColorSpace = colorSpace;
 
-        // Before afterInitialize there is nothing to switch yet; _setupMainRenderPass uses the new value.
+        // Before afterInitialize there is nothing to recreate yet; _setupMainRenderPass uses the new value.
         if (this._mainRenderTargetPipeline) {
-            this._mainRenderTargetPipeline.outputColorSpace = colorSpace;
+            this._mainRenderTargetRequiresRecreate = true;
         }
     }
 
@@ -274,7 +275,17 @@ export abstract class ARenderer implements IRenderer {
         this._state = State.DISPOSED;
     }
 
+    /**
+     * Gives the swap chain the current {@link outputColorSpace}. Called before the blit pipeline is created.
+     * Does nothing by default: only backends whose swap chain encodes on write (WebGPU) override it.
+     * @ai-generated
+     */
+    protected _applyOutputColorSpaceToSwapChain(): void {
+    }
+
     private _setupMainRenderPass(): void {
+
+        this._applyOutputColorSpaceToSwapChain();
 
         // The blit has not run yet this frame, so the old pipeline can go now.
         // The old targets were used by this frame's main pass, so they are disposed after submit.
@@ -282,13 +293,14 @@ export abstract class ARenderer implements IRenderer {
         this._depthStencilBuffer?.queueDispose();
         this._mainRenderTarget?.queueDispose();
 
-        // Main frame buffer stays linear (RGBA8_UNORM). Encoding to sRGB (when outputColorSpace is SRGB) is done in
-        // the blit shader on both backends, so the canvas / swap chain never needs an sRGB view for output.
+        // With SRGB output the target is RGBA8_UNORM_SRGB (SRGB8_ALPHA8 on WebGL2, rgba8unorm-srgb on WebGPU): the hardware
+        // encodes shader output on write, so 8 bits are spent on the sRGB curve, and sampling it returns linear values again.
+        // The blit then encodes for the screen (WebGL shader, WebGPU sRGB canvas view). Otherwise the target stays RGBA8_UNORM.
         this._mainRenderTarget = this._framework.textureFactory.createEmpty(
             this.backBufferSize,
             undefined,
             TextureUsage.TEXTURE_BINDING | TextureUsage.RENDER_ATTACHMENT,
-            TextureFormat.RGBA8_UNORM,
+            this._outputColorSpace == OutputColorSpace.SRGB ? TextureFormat.RGBA8_UNORM_SRGB : TextureFormat.RGBA8_UNORM,
             "Renderer_MainRenderTarget",
             false,
         );
@@ -307,11 +319,12 @@ export abstract class ARenderer implements IRenderer {
 
         this._createMainRenderPass();
         this._mainRenderTargetRequiresResize = false;
+        this._mainRenderTargetRequiresRecreate = false;
     }
 
     /**
-     * The main render pass color attachment for the linear main render target.
-     * When {@link IGraphicsDeviceFeatures.supportsTextureView} is true (WebGPU), the default linear view is set;
+     * The main render pass color attachment for the main render target.
+     * When {@link IGraphicsDeviceFeatures.supportsTextureView} is true (WebGPU), the default view is set;
      * on WebGL2 textures are attached directly (views are not supported).
      */
     private _createMainColorAttachment(): RenderPassColorAttachment {
@@ -352,6 +365,10 @@ export abstract class ARenderer implements IRenderer {
      */
     private _handleResizing(): void {
         if (!this._mainRenderTargetRequiresResize) {
+            // A new output color space needs a new main render target, but the size is unchanged.
+            if (this._mainRenderTargetRequiresRecreate) {
+                this._setupMainRenderPass();
+            }
             return;
         }
 

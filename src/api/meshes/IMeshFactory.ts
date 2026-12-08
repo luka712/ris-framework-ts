@@ -30,7 +30,7 @@ export interface IMeshFactory {
     createMesh(geometry: IGeometry, geometryFormat: GeometryFormat): IMesh;
 
     /**
-     * Creates a renderable mesh with one material. Add it to a scene with `scene.add(mesh)`.
+     * Creates a renderable mesh with one material. Add it to a scene with `scene.add(new MeshNode(mesh))`.
      * @param geometry - The geometry.
      * @param material - The material.
      * @returns The mesh.
@@ -39,7 +39,7 @@ export interface IMeshFactory {
 
     /**
      * Creates a mesh made of submeshes that share one vertex and one index buffer.
-     * The root mesh has no material; `mesh.render()` draws its submeshes. Add the root to a scene with `scene.add(mesh)`.
+     * The root mesh has no material; `mesh.render()` draws its submeshes. Add the root to a scene with `scene.add(new MeshNode(mesh))`.
      * @param geometry - The geometry.
      * @param subMeshes - One entry per submesh. All materials must use the same geometry format.
      * @returns The mesh.

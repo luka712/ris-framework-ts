@@ -7,6 +7,7 @@ import type {IKtx2Texture} from "ris-ktx2";
 import { ColorSpace } from "../enums.ts";
 import type {vec2} from "gl-matrix";
 import type { ITextureDescriptor } from "./ITextureDescriptor.ts";
+import type {ICubeTexture} from "./ICubeTexture.ts";
 
 /**
  * The texture factory.
@@ -36,7 +37,8 @@ export interface ITextureFactory {
         viewFormats?: TextureFormat[]): ITexture2D;
 
     /**
-     * TODO:
+     * Creates a 2D texture.
+     * @param descriptor The texture descriptor.
      */
     create(descriptor: ITextureDescriptor): ITexture2D;
 
@@ -123,4 +125,50 @@ export interface ITextureFactory {
      * or `generateMipmaps` is true for a single-level block-compressed file, or on WebGPU when the format is unsupported.
      */
     createTexture2DArrayFromKtx2(ktxTexture: IKtx2Texture, layers: number, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ITexture2DArray;
+
+    /**
+     * Creates a cube texture from a descriptor with {@link ITextureDescriptor.dataCube}.
+     * Face size must be square (`width === height`).
+     * @param descriptor The texture descriptor. `width`, `height` and `dataCube` are required for uploaded data.
+     * @returns The initialized cube texture.
+     * @throws Error when the size is 0 or not square.
+     */
+    createCubeTexture(descriptor: ITextureDescriptor): ICubeTexture;
+
+    /**
+     * Creates a cube texture from a KTX2 cubemap (`numFaces === 6`): one face per KTX face, each with all mip levels.
+     * Face order is +X, −X, +Y, −Y, +Z, −Z. The format and color space are picked the same way as {@link createFromKtx2}.
+     * Block-compressed formats are kept on WebGL2 when the device supports them (BC, ETC2 and ASTC; PVRTC cubes throw on WebGL2).
+     *
+     * Mipmaps: a file with more than one level uses its own levels. For a single-level file in an uncompressed format
+     * (including Basis data transcoded to RGBA8), pass `generateMipmaps` true to generate the full mip chain.
+     * A single-level block-compressed file keeps one level; passing `generateMipmaps` true then throws.
+     * @param ktxTexture - The ktx2 texture. Transcoded in place when it holds Basis Universal data.
+     * @param textureFormat - The desired texture format. By default, TextureFormat.UNDEFINED, which picks the format from the GPU features.
+     * @param colorSpace - The color space override. By default, null, which follows the file.
+     * @param label - The label. By default, the file path of the ktx2 texture.
+     * @param generateMipmaps - Whether to generate mipmaps for a single-level file. By default, false.
+     * @returns The initialized cube texture.
+     * @throws Error when the file is not a 6-face cubemap, the final texture format is not supported,
+     * or `generateMipmaps` is true for a single-level block-compressed file.
+     */
+    createCubeTextureFromKtx2(ktxTexture: IKtx2Texture, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ICubeTexture;
+
+    /**
+     * Creates one 2D texture per face from a KTX2 cubemap (`numFaces === 6`), each with all mip levels.
+     * Face order is +X, −X, +Y, −Y, +Z, −Z. The format and color space are picked the same way as {@link createFromKtx2}.
+     *
+     * Mipmaps: a file with more than one level uses its own levels. For a single-level file in an uncompressed format
+     * (including Basis data transcoded to RGBA8), pass `generateMipmaps` true to generate the full mip chain.
+     * A single-level block-compressed file keeps one level; passing `generateMipmaps` true then throws.
+     * @param ktxTexture - The ktx2 texture. Transcoded in place when it holds Basis Universal data.
+     * @param textureFormat - The desired texture format. By default, TextureFormat.UNDEFINED, which picks the format from the GPU features.
+     * @param colorSpace - The color space override. By default, null, which follows the file.
+     * @param label - The label. By default, the file path of the ktx2 texture.
+     * @param generateMipmaps - Whether to generate mipmaps for a single-level file. By default, false.
+     * @returns The six face textures, in face order.
+     * @throws Error when the file is not a 6-face cubemap, the final texture format is not supported,
+     * or `generateMipmaps` is true for a single-level block-compressed file.
+     */
+    createCubeTextureFacesFromKtx2(ktxTexture: IKtx2Texture, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ITexture2D[];
 }

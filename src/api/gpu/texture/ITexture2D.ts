@@ -31,9 +31,7 @@ export interface ITexture2D extends IContent, IDeferredDisposable {
      */
     readonly viewFormats: TextureFormat[];
 
-    /**
-     * The id of the texture.
-     */
+    /** The id of the texture. */
     readonly id: number;
 
     /** The underlying graphics API texture object. */
@@ -42,9 +40,7 @@ export interface ITexture2D extends IContent, IDeferredDisposable {
     /** The label of the texture. The label is used as a label of underlying GPU texture. */
     readonly label?: string;
 
-    /**
-     * The current state.
-     */
+    /** The current state. */
     readonly textureState: State;
 
     /**
@@ -60,9 +56,7 @@ export interface ITexture2D extends IContent, IDeferredDisposable {
      */
     readonly size: vec2;
 
-    /**
-     * The number of mipmap levels.
-     */
+    /** The number of mipmap levels.*/
     readonly mipLevels: number;
 
     /**

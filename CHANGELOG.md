@@ -4,6 +4,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 An unreleased version is dated `{{YYYY-MM-DD}}`; the publish pipeline fills in the date when it is merged to `main`.
 
+## [0.5.0] - {{YYYY-MM-DD}}
+
+### Breaking changes
+
+- The scene is now a node tree under `scene.root`. `ISceneObject`, `SceneMesh` and `TransformNode` are removed; use `MeshNode`, `CameraNode3D`, `SkyboxNode` and the light nodes.
+- `PointLight` and `DirectionalLight` have plain `position` and `direction` instead of a transform.
+- `AmbientLightFactory` is now `LightsFactory`.
+
+### Added
+
+- Cube textures on WebGL and WebGPU, including loading from KTX2.
+- Skybox material and `SkyboxNode`.
+- Scene and light nodes.
+- `cubeGeometry` and `sphereGeometry`.
+- Unlit cube material.
+
+### Changed
+
+- The main render target is sRGB when `outputColorSpace` is `SRGB`; gamma is removed. See [`guides/color-output.md`](guides/color-output.md).
+- Updated `ris-ktx2` to 0.4.0.
+
 ## [0.4.0] - 2026-11-22
 
 Compared with 0.3.0.

@@ -1,9 +1,10 @@
-import type {IBlendState, IGraphicsDevice, IIndexBuffer, IRenderer, ITexture2D, IUniformBuffer, IVertexBuffer} from "../../api/index.ts";
+import type {IBlendState, ICubeTexture, IGraphicsDevice, IIndexBuffer, IRenderer, ITexture2D, IUniformBuffer, IVertexBuffer} from "../../api/index.ts";
 import { WebGlBlendState } from "../blending/webgl-blend-state";
 import { WebGLIndexBuffer } from "../buffers/webgl-index-buffer";
 import { WebGlUniformBuffer } from "../buffers/WebGlUniformBuffer.ts";
 import { WebGlVertexBuffer } from "../buffers/WebGlVertexBuffer.ts";
 import { WebGlTexture2D } from "../texture/WebGlTexture2D.ts";
+import { WebGlCubeTexture } from "../texture/WebGlCubeTexture.ts";
 import { WebGlGraphicsDevice } from "../WebGlGraphicsDevice.ts";
 import { WebGlRenderer } from "../WebGlRenderer.ts";
 
@@ -30,6 +31,19 @@ export function asWebGLTexture2D(texture: ITexture2D): WebGlTexture2D {
         return texture;
     } else {
         throw new Error(`asWebGLTexture2D: expected a WebGlTexture2D, got ${texture?.constructor?.name ?? texture}.`);
+    }
+}
+
+/**
+ * Casts the given texture to a WebGlCubeTexture. If the texture is not a WebGlCubeTexture, an error is thrown.
+ * @param texture The texture to cast.
+ * @returns The given texture cast to a WebGlCubeTexture.
+ */
+export function asWebGLCubeTexture(texture: ICubeTexture): WebGlCubeTexture {
+    if (texture instanceof WebGlCubeTexture) {
+        return texture;
+    } else {
+        throw new Error(`asWebGLCubeTexture: expected a WebGlCubeTexture, got ${texture?.constructor?.name ?? texture}.`);
     }
 }
 

@@ -61,6 +61,27 @@ export class VertexBufferLayout implements IVertexBufferLayout {
         );
     }
 
+    static createFloat3Float4Layout(): VertexBufferLayout {
+        const floatSize = 4;
+
+        return new VertexBufferLayout(
+            (3 + 4) * floatSize,
+            VertexStepMode.VERTEX,
+            [
+                {
+                    format: VertexFormat.FLOAT_32X3,
+                    offset: 0,
+                    shaderLocation: 0,
+                },
+                {
+                    format: VertexFormat.FLOAT_32X4,
+                    offset: 3 * floatSize,
+                    shaderLocation: 1,
+                },
+            ]
+        );
+    }
+
     static createFloat3Float4Float2Layout(): VertexBufferLayout {
         const floatSize = 4;
 

@@ -16,6 +16,14 @@ import type { WebGpuPrimitiveState } from "../primitive/WebGpuPrimitiveState.ts"
 import type { WebGpuSampler } from "../sampler/WebGpuSampler.ts";
 import { WebGpuConverter } from "../utilities/WebGpuConverter.ts";
 import { WebGpuUtilities } from "../utilities/WebGpuUtilities.ts";
+import { WebGpuRenderPass } from "../render-pass/WebGpuRenderPass.ts";
+
+/** What a `GPURenderPipeline` was built from, so it can be built again for another color format. */
+interface GpuPipelineSource {
+    label: string;
+    module: GPUShaderModule;
+    depthStencilFormat?: TextureFormat;
+}
 
 /**
  * The base WebGPU render pipeline. Holds the device, the states and the vertex layouts,
@@ -31,6 +39,9 @@ export abstract class AWebGpuRenderPipeline implements IRenderPipeline {
     protected _blendState: WebGpuBlendState;
     protected _gpuPipeline: GPURenderPipeline | null = null;
     protected _pipelineLayout: GPUPipelineLayout | null = null;
+    private _gpuPipelineSource: GpuPipelineSource | null = null;
+    /** One `GPURenderPipeline` per color attachment format it was built for. */
+    private readonly _gpuPipelinesByColorFormat = new Map<TextureFormat, GPURenderPipeline>();
 
     /**
      * The constructor.
@@ -71,7 +82,8 @@ export abstract class AWebGpuRenderPipeline implements IRenderPipeline {
     public abstract render(vertexBuffer: IVertexBuffer, indexBuffer: IIndexBuffer, indicesCount?: number, indicesOffset?: number): void;
 
     /**
-     * Creates the pipeline layout and the render pipeline.
+     * Creates the pipeline layout and the render pipeline for `colorFormat`.
+     * The pipeline for another color format is built on demand by {@link _useGpuPipelineForCurrentPass}.
      * @param label The label.
      * @param module The WGSL module with `main_vs` and `main_fs`.
      * @param bindGroupLayouts The bind group layouts, in group order.
@@ -89,18 +101,51 @@ export abstract class AWebGpuRenderPipeline implements IRenderPipeline {
             throw new Error(`AWebGpuRenderPipeline '${label}': vertexBufferLayouts is empty; at least one vertex buffer layout must be provided for the render pipeline.`);
         }
         const device = this._graphicsDevice.device;
-        this._pipelineLayout = WebGpuUtilities.pipelineLayout.create(device, bindGroupLayouts, `${label} layout`);
-        this._gpuPipeline = WebGpuUtilities.renderPipeline.create(device, {
-            label,
+        if (!this._pipelineLayout) {
+            this._pipelineLayout = WebGpuUtilities.pipelineLayout.create(device, bindGroupLayouts, `${label} layout`);
+        }
+        this._gpuPipelineSource = {label, module, depthStencilFormat};
+        this._gpuPipeline = this._getOrCreateGpuPipeline(colorFormat);
+    }
+
+    private _getOrCreateGpuPipeline(colorFormat: TextureFormat): GPURenderPipeline {
+        const cached = this._gpuPipelinesByColorFormat.get(colorFormat);
+        if (cached) {
+            return cached;
+        }
+        const source = this._gpuPipelineSource;
+        if (!source || !this._pipelineLayout) {
+            throw new Error("AWebGpuRenderPipeline: the GPU pipeline is not created yet; call initialize() first.");
+        }
+        const pipeline = WebGpuUtilities.renderPipeline.create(this._graphicsDevice.device, {
+            label: `${source.label} (${colorFormat})`,
             layout: this._pipelineLayout,
-            module,
+            module: source.module,
             vertexBufferLayouts: this.vertexBufferLayouts.map(l => WebGpuConverter.convertVertexBufferLayout(l)),
             colorFormat: WebGpuConverter.convertTextureFormat(colorFormat),
             blend: this._blendState.gpuBlendState,
             primitive: this.primitiveState.gpuPrimitiveState,
             // Depth compare is less-equal, matching the WebGL backend's LEQUAL.
-            depthStencilFormat: depthStencilFormat !== undefined ? WebGpuConverter.convertTextureFormat(depthStencilFormat) : undefined,
+            depthStencilFormat: source.depthStencilFormat !== undefined ? WebGpuConverter.convertTextureFormat(source.depthStencilFormat) : undefined,
         });
+        this._gpuPipelinesByColorFormat.set(colorFormat, pipeline);
+        return pipeline;
+    }
+
+    /**
+     * Selects the `GPURenderPipeline` built for the color format of the current render pass' first color attachment,
+     * building it if this pipeline has not been used with that format yet. The main render target is
+     * `RGBA8_UNORM_SRGB` for SRGB output and `RGBA8_UNORM` otherwise, and is recreated when the output color space
+     * changes, so a pipeline built for one format must not be used with the other.
+     * @throws Error when there is no current WebGPU render pass, or the GPU pipeline is not created yet.
+     * @ai-generated
+     */
+    protected _useGpuPipelineForCurrentPass(): void {
+        const pass = this._graphicsDevice.currentRenderPass;
+        if (!(pass instanceof WebGpuRenderPass)) {
+            throw new Error(`${this._gpuPipelineSource?.label ?? "AWebGpuRenderPipeline"}: no current WebGPU render pass; begin a render pass before drawing.`);
+        }
+        this._gpuPipeline = this._getOrCreateGpuPipeline(pass.getColorAttachmentFormat(0));
     }
 
     /** @inheritDoc */
@@ -113,6 +158,8 @@ export abstract class AWebGpuRenderPipeline implements IRenderPipeline {
         // Pipelines and layouts have no destroy() in WebGPU.
         this._gpuPipeline = null;
         this._pipelineLayout = null;
+        this._gpuPipelineSource = null;
+        this._gpuPipelinesByColorFormat.clear();
         this._state = State.DISPOSED;
     }
 }

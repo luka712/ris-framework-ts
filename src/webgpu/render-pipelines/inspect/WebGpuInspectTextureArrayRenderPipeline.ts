@@ -8,7 +8,6 @@ import {
     type IUniformBuffer,
     type IVertexBuffer,
     State,
-    TextureFormat,
 } from "../../../api/index.ts";
 import type { ITexture2DArray } from "../../../api/gpu/texture/ITexture2DArray.ts";
 import { VertexBufferLayout } from "../../../core/rendering/vertex-buffer-layout.ts";
@@ -158,12 +157,12 @@ export class WebGpuInspectTextureArrayRenderPipeline extends AWebGpuRenderPipeli
             entries.createUniformBufferBindGroupLayoutEntry(2, GPUShaderStage.FRAGMENT),
         ], `${shaderId} group 2 layout`);
 
-        // The main render target is always linear RGBA8_UNORM; the blit encodes to sRGB.
+        // Built for the current main render target format; other formats are built on demand when drawing.
         this._createGpuPipeline(
             `${shaderId} pipeline`,
             module.shader!,
             [this._cameraGroupLayout, this._textureGroupLayout, this._fragmentGroupLayout],
-            TextureFormat.RGBA8_UNORM,
+            this._framework.renderer.preferredTextureFormat,
             this._framework.renderer.preferredDepthStencilFormat);
 
         this._state = State.INITIALIZED;
@@ -244,6 +243,7 @@ export class WebGpuInspectTextureArrayRenderPipeline extends AWebGpuRenderPipeli
         const ib = indexBuffer as WebGpuIndexBuffer;
         const encoder = this._graphicsDevice.gpuRenderPassEncoder;
 
+        this._useGpuPipelineForCurrentPass();
         encoder.setPipeline(this._gpuPipeline!);
         encoder.setVertexBuffer(0, vb.gpuBuffer, 0, vb.byteSize);
         // The index buffer was allocated padded to 4 bytes; bind the padded size.

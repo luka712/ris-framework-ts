@@ -4,6 +4,7 @@ import {
     Color,
     Framework,
     GpuBackend,
+    MeshNode,
     RenderableMesh,
     Scene,
     type GameTime,
@@ -57,7 +58,7 @@ runWithBackendSwitcher("#game-canvas", ({canvas, backend, isCurrent}) => {
             const mesh = new RenderableMesh(framework, material);
             mesh.setGeometry(framework.geometryBuilder.quadGeometry(vec2.fromValues(quadWidth, quadHeight)));
             scene = new Scene(framework);
-            scene.add(mesh);
+            scene.add(new MeshNode(mesh));
 
             // Keep the selected level across backend switches when the texture still has it.
             const previous = Number(mipSelect.value) || 0;

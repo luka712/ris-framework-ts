@@ -9,7 +9,7 @@ import {
     PerspectiveCamera,
     TouchCollection,
     TouchLocationState,
-    TransformNode,
+    Transform,
     type IFramework,
     type IInputManager,
 } from "../src/api/index.ts";
@@ -224,7 +224,7 @@ describe("OrthographicCamera", () => {
         vec3.set(camera.transform.rotation, 0.3, -0.7, 0.2);
         vec3.set(camera.transform.scale, 2, 5, 0.5);
         camera.recompute();
-        const unscaled = new TransformNode();
+        const unscaled = new Transform();
         vec3.copy(unscaled.position, camera.transform.position);
         vec3.copy(unscaled.rotation, camera.transform.rotation);
         const expected = mat4.invert(mat4.create(), unscaled.modelMatrix)!;
@@ -389,7 +389,7 @@ describe("Camera transform", () => {
 
     it("follows the transform (and a parent transform) on update, and feeds the world position", () => {
         const camera = new HeadlessPerspectiveCamera(framework, { fov: 60, aspectRatio: 1, near: 0.1, far: 100 });
-        const parent = new TransformNode();
+        const parent = new Transform();
         vec3.set(parent.position, 10, 0, 0);
         parent.addChild(camera.transform);
         camera.update(seconds(0));
@@ -441,7 +441,7 @@ describe("Camera transform", () => {
 
     it("setEye converts a world position into the parent's space and setTarget aims in world space", () => {
         const camera = new HeadlessPerspectiveCamera(framework, { fov: 60, aspectRatio: 1, near: 0.1, far: 100 });
-        const parent = new TransformNode();
+        const parent = new Transform();
         vec3.set(parent.position, 10, 0, 0);
         vec3.set(parent.rotation, 0, 0.7, 0);
         parent.addChild(camera.transform);

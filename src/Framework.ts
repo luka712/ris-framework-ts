@@ -1,4 +1,4 @@
-import { WebGlAmbientLightFactory } from "./webgl/lights/WebGlAmbientLightFactory.ts";
+import { WebGlLightsFactory } from "./webgl/lights/WebGlLightsFactory.ts";
 import { GeometryBuilder } from "./api/geometry/GeometryBuilder.ts";
 import { ContentManager } from "./api/content/ContentManager.ts";
 import { ObjLoader } from "./api/loaders/ObjLoader.ts";
@@ -6,7 +6,7 @@ import { WebGlRenderer } from "./webgl/WebGlRenderer.ts";
 import { WebGlGraphicsDevice } from "./webgl/WebGlGraphicsDevice.ts";
 import { WebGlBuffersFactory } from "./webgl/buffers/WebGlBuffersFactory.ts";
 import {
-    type AmbientLightFactory,
+    type LightsFactory,
     CameraFactory,
     CpuImageProcessor,
     GameTime,
@@ -123,7 +123,7 @@ export class Framework implements IFramework {
         this._geometryBuilder = new GeometryBuilder();
         this._meshFactory = new MeshFactory(this);
         this.materialFactory = new MaterialFactory(this);
-        this.lightsFactory = new WebGlAmbientLightFactory(this);
+        this.lightsFactory = new WebGlLightsFactory(this);
 
         this.spriteBatch = new SpriteBatch(this);
         this.cameraFactory = new CameraFactory(this);
@@ -305,7 +305,7 @@ export class Framework implements IFramework {
     public readonly materialFactory: IMaterialFactory;
 
     /** @inheritDoc */
-    public readonly lightsFactory: AmbientLightFactory;
+    public readonly lightsFactory: LightsFactory;
 
     /** @inheritDoc */
     public readonly timeManager: ITimeManager;

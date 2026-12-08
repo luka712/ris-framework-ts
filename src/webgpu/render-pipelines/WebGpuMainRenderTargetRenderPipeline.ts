@@ -20,8 +20,9 @@ import {WebGpuUtilities} from "../utilities/WebGpuUtilities.ts";
 
 /**
  * Draws the main render target to the swap chain with `main_frame_buffer.wgsl`.
- * The main render target stays linear ({@link TextureFormat.RGBA8_UNORM}); encoding to sRGB is done in the shader
- * when {@link outputColorSpace} is SRGB (same approach as WebGL).
+ * With {@link OutputColorSpace.SRGB} the main render target is {@link TextureFormat.RGBA8_UNORM_SRGB} (sampling gives linear values)
+ * and this pipeline draws into the sRGB view of the canvas texture, so the hardware encodes.
+ * The swap chain's output color space must be set before this pipeline is created.
  * @internal
  */
 export class WebGpuMainRenderTargetRenderPipeline extends AWebGpuRenderPipeline implements IMainRenderTargetRenderPipeline {
@@ -35,8 +36,8 @@ export class WebGpuMainRenderTargetRenderPipeline extends AWebGpuRenderPipeline 
     private static readonly FRAGMENT_DATA_SIZE = 4;
 
     /**
-     * The `FragmentData` uniform (16 bytes / std140), offsets in floats:
-     * [0] flipY, [1] colorConversion, [2] gamma, [3] padding.
+     * The `FragmentData` uniform (16 bytes, uniform-buffer alignment), offsets in floats:
+     * [0] flipY, [1]–[3] padding.
      */
     private readonly _fragmentData = new Float32Array(WebGpuMainRenderTargetRenderPipeline.FRAGMENT_DATA_SIZE);
     private _fragmentDataBuffer: WebGpuUniformBuffer | null = null;
@@ -52,7 +53,6 @@ export class WebGpuMainRenderTargetRenderPipeline extends AWebGpuRenderPipeline 
         this._mainRenderTarget = mainRenderTarget as WebGpuTexture2D;
         // WebGPU texture and framebuffer origin is top-left; no flip by default.
         this._fragmentData[0] = 0;
-        this._fragmentData[2] = 2.2;
     }
 
     /** @inheritDoc */
@@ -81,31 +81,30 @@ export class WebGpuMainRenderTargetRenderPipeline extends AWebGpuRenderPipeline 
     }
 
     /**
-     * The output color space. When SRGB, the blit shader encodes with {@link gamma}.
+     * The output color space. It must match the swap chain's, which decides the view the pass draws through.
+     * With SRGB the sRGB canvas view encodes, so the shader does not.
      * By default, {@link OutputColorSpace.NONE}.
+     * @throws Error when it differs from the swap chain's output color space.
      */
     public get outputColorSpace(): OutputColorSpace {
         return this._outputColorSpace;
     }
 
     public set outputColorSpace(value: OutputColorSpace) {
+        const swapChain = this._graphicsDevice.swapChain;
+        if (!swapChain || swapChain.outputColorSpace != value) {
+            throw new Error(`WebGpuMainRenderTargetRenderPipeline.outputColorSpace: the swap chain's output color space ` +
+                `(${swapChain?.outputColorSpace}) must be set to ${value} first; it decides the canvas view the blit draws through.`);
+        }
         this._outputColorSpace = value;
-        this._fragmentData[1] = value == OutputColorSpace.SRGB ? 1 : 0;
-    }
-
-    /**
-     * The gamma used when {@link outputColorSpace} is SRGB. By default, 2.2.
-     */
-    public get gamma(): number {
-        return this._fragmentData[2];
-    }
-
-    public set gamma(value: number) {
-        this._fragmentData[2] = value;
     }
 
     /** @inheritDoc */
     public initialize(): void {
+        const swapChain = this._graphicsDevice.swapChain;
+        if (!swapChain) {
+            throw new Error("WebGpuMainRenderTargetRenderPipeline.initialize: the graphics device has no swap chain; create it before this pipeline.");
+        }
         const module = this._framework.content.loadShaderModule("main_frame_buffer") as WebGpuShaderModule;
 
         const geometry = this._framework.geometryBuilder.quadGeometry(vec2.fromValues(2, 2));
@@ -129,12 +128,12 @@ export class WebGpuMainRenderTargetRenderPipeline extends AWebGpuRenderPipeline 
             WebGpuUtilities.bindGroupLayoutEntry.createUniformBufferBindGroupLayoutEntry(2, GPUShaderStage.FRAGMENT),
         ], "Main Frame Buffer bind group layout");
 
-        // Drawn in the swap chain pass, which has no depth attachment. Target the swap chain format (always linear UNORM).
+        // Drawn in the swap chain pass, which has no depth attachment. Target the swap chain view format (sRGB for SRGB output).
         this._createGpuPipeline(
             "Main Frame Buffer Render Pipeline",
             module.shader!,
             [this._bindGroupLayout],
-            this._graphicsDevice.swapChain?.textureFormat ?? TextureFormat.RGBA8_UNORM);
+            swapChain.textureFormat);
 
         this._state = State.INITIALIZED;
     }
@@ -165,6 +164,7 @@ export class WebGpuMainRenderTargetRenderPipeline extends AWebGpuRenderPipeline 
         this._fragmentDataBuffer!.write(this._fragmentData);
         this._fragmentDataBuffer!.update();
         const encoder = this._graphicsDevice.gpuRenderPassEncoder;
+        this._useGpuPipelineForCurrentPass();
         encoder.setPipeline(this._gpuPipeline!);
         encoder.setVertexBuffer(0, this._vertexBuffer.gpuBuffer, 0, this._vertexBuffer.byteSize);
         encoder.setIndexBuffer(this._indexBuffer.gpuBuffer, this._indexBuffer.gpuIndexFormat, 0, this._indexBuffer.paddedByteSize);

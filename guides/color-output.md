@@ -6,8 +6,8 @@ How colour is handled in ris-framework-ts today (branch `0.4.0` working tree).
 
 - Work in **linear** light in the main render target and in material shaders.
 - **Material shaders never convert gamma** (no encode/decode in unlit / lit / sprite materials).
-- Encode to sRGB **once**, at the end, in the main-render-target **blit** when the renderer asks for it.
-- Keep texture colour spaces explicit per texture (`ColorSpace` / format), not as a global shader gamma.
+- Encode to sRGB **once**, at present, when the renderer asks for it: WebGL in the blit shader (`linearToSrgb`), WebGPU through the sRGB view of the canvas texture.
+- Keep texture colour spaces explicit per texture (`ColorSpace` / format).
 
 ## Output color space
 
@@ -16,17 +16,15 @@ How colour is handled in ris-framework-ts today (branch `0.4.0` working tree).
 | Value | Default? | Behaviour |
 |-------|----------|-----------|
 | `NONE` | **yes** | Blit passes sampled values through (no encode). |
-| `SRGB` | | Blit encodes linear → display in the shader. |
+| `SRGB` | | Main RT is `RGBA8_UNORM_SRGB` (hardware encodes on write, sampling returns linear). The blit then encodes for the screen. |
 
-Configured via `IFrameworkConfiguration.outputColorSpace` and at runtime with `renderer.outputColorSpace`. The setter updates `IMainRenderTargetRenderPipeline.outputColorSpace` and does **not** recreate the main render target.
+Configured via `IFrameworkConfiguration.outputColorSpace` and at runtime with `renderer.outputColorSpace`. Changing it recreates the main render target at the end of the next frame.
 
-`preferredTextureFormat` still follows `outputColorSpace` (`RGBA8_UNORM_SRGB` when `SRGB`, else `RGBA8_UNORM`) for **content loading** (images / factories). The main render target itself stays linear (see below).
+`preferredTextureFormat` follows `outputColorSpace` (`RGBA8_UNORM_SRGB` when `SRGB`, else `RGBA8_UNORM`) for **content loading** and for the main render target.
 
 ## Main render target
 
-Both WebGL and WebGPU create the main RT as **`TextureFormat.RGBA8_UNORM`** (linear). Scene draws write linear values into it. Encoding for the screen is **not** done by attaching an sRGB view of the main RT.
-
-WebGPU mesh pipelines target `RGBA8_UNORM` for that reason (they no longer rebuild against `preferredTextureFormat`).
+The main RT is **`TextureFormat.RGBA8_UNORM_SRGB`** when `outputColorSpace` is `SRGB` (`SRGB8_ALPHA8` on WebGL2, `rgba8unorm-srgb` on WebGPU), and **`TextureFormat.RGBA8_UNORM`** otherwise. Scene shaders still write linear values; with the sRGB format the hardware encodes them on write, so the 8 bits follow the sRGB curve.
 
 ## Blit (final encode)
 
@@ -36,13 +34,14 @@ Shared interface: `IMainRenderTargetRenderPipeline`
 
 | Property | Default | Role |
 |----------|---------|------|
-| `outputColorSpace` | `NONE` | When `SRGB`, the fragment shader encodes; when `NONE`, passthrough. |
-| `gamma` | **2.2** | Uniform `u_gamma` / `fragmentData.gamma`. Currently used as `pow(c, 1 / gamma)` for the encode. |
+| `outputColorSpace` | `NONE` | See below. |
 | `flipY` | WebGL `true`, WebGPU `false` | Vertical flip for the default framebuffer origin (WebGL bottom-left). |
 
-Uniform buffer (std140, 16 bytes): `[flipY, colorConversion, gamma, pad]` — floats only (`0`/`1` for booleans).
+Uniform buffers are 16 bytes (std140 / uniform alignment). WebGL: `[flipY, colorConversion, pad, pad]`. WebGPU: `[flipY, pad, pad, pad]`.
 
-WebGL always encodes in the blit when `SRGB` because the **canvas / default framebuffer is never sRGB**. WebGPU uses the same blit encode path so both backends stay consistent (main RT stays linear; no sRGB swap-chain / view encode for output).
+- **WebGL, `SRGB`:** sampling the sRGB main RT returns linear values; the default framebuffer does not encode, so the blit shader encodes with `linearToSrgb()` when `u_colorConversion` is set.
+- **WebGPU, `SRGB`:** the canvas is configured with an `rgba8unorm-srgb` view format; the blit draws through that view (hardware encodes). The shader has no colour-conversion uniform.
+- **`NONE`:** passthrough to a linear canvas / framebuffer.
 
 ## Textures and sampling
 
@@ -82,9 +81,9 @@ LINEAR or SRGB"]
 
   subgraph scene [Scene]
     Shaders["Material shaders
-(no gamma)"]
+(no encode/decode)"]
     MRT["Main RT
-RGBA8_UNORM linear"]
+UNORM or UNORM_SRGB"]
     Shaders --> MRT
   end
 
@@ -93,10 +92,9 @@ RGBA8_UNORM linear"]
 GLSL / WGSL"]
     MRT --> Blit
     Blit -->|outputColorSpace NONE| Out1[Passthrough to canvas]
-    Blit -->|outputColorSpace SRGB| Out2["Encode pow(c, 1/gamma)
-gamma default 2.2"]
-    Out2 --> Canvas[Canvas / swap chain
-linear UNORM]
+    Blit -->|outputColorSpace SRGB| Out2["WebGL: linearToSrgb in the shader
+WebGPU: sRGB canvas view"]
+    Out2 --> Canvas[Canvas / swap chain]
     Out1 --> Canvas
   end
 ```
@@ -105,7 +103,6 @@ linear UNORM]
 
 - **CPU colours** (clear colour, material colour uniforms, etc.) are **not** linearized — there is no `Color.toLinear()` (or similar) yet. If you feed 8-bit sRGB hex values into a linear RT with `outputColorSpace = SRGB`, highlights/lit results can look wrong until those values are converted on the CPU or authored as linear.
 - Some texture creation paths still default **`COPY_DST`** in usage flags in ways that may be broader than needed; that is unrelated to colour but left as an outstanding cleanup.
-- Blit encode is currently a **pure power** curve (`pow(c, 1/gamma)`), not the piecewise sRGB OETF (`c <= 0.0031308 ? 12.92*c : 1.055*pow(c, 1/2.4)-0.055`). Exact OETF can replace the power path later while keeping `gamma` for a custom mode.
 
 ## Key files
 

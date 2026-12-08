@@ -1,5 +1,5 @@
 import type {TextureFormat} from "../TextureFormat.ts";
-import type { TextureViewDimension } from "../TextureViewDimension.ts";
+import type { TextureViewDimension } from "./TextureViewDimension.ts";
 
 /**
  * The texture view descriptor. It contains the parameters that are used to create a texture view.

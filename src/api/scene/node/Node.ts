@@ -1,3 +1,5 @@
+import type {GameTime} from "../../time/GameTime.ts";
+
 /**
  * A node in a hierarchy. A node has at most one parent; use {@link addChild} and {@link removeChild}
  * to change the hierarchy (they keep `parent` and `children` in sync).
@@ -7,6 +9,18 @@ export class Node {
 
     private readonly _children: Node[] = [];
     private _parent?: Node;
+
+    /** When false, the scene skips this node and its whole subtree. Defaults to true. */
+    public active = true;
+
+    /**
+     * Called by the scene once per `scene.update`, for every active node, before the scene collects it.
+     * Does nothing by default; override it to prepare the node for the frame.
+     * @param _time The game time.
+     * @ai-generated
+     */
+    public update(_time: GameTime): void {
+    }
 
     /** The child nodes of this node. */
     public get children(): readonly Node[] {

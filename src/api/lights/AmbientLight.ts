@@ -1,8 +1,6 @@
 import {Color} from "../data/Color.ts";
 import {createLightId} from "./LightId.ts";
-import type {Scene} from "../scene/Scene.ts";
 import type {ILight} from "./ILight.ts";
-import {TransformNode} from "../scene/node/TransformNode.ts";
 
 /** The descriptor for an ambient light. All fields are optional. */
 export interface AmbientLightDescriptor {
@@ -20,8 +18,8 @@ export interface AmbientLightDescriptor {
 }
 
 /**
- * The ambient light. Plain data: it has no GPU resources. It has a {@link transform} (so it can live in `scene.nodes`),
- * but the transform has no effect on the lighting.
+ * The ambient light. Plain data: it has no GPU resources. It has no position or direction.
+ * Add it to a scene with an `AmbientLightNode`.
  * Put it into a {@link LightsBuffer} to use it in shaders.
  * @public
  */
@@ -30,20 +28,14 @@ export class AmbientLight implements ILight {
     /**
      * The constructor.
      * @param descriptor The optional descriptor. The colour is copied.
-     * @param scene The optional scene to register with.
      */
-    public constructor(descriptor?: AmbientLightDescriptor, scene?: Scene) {
+    public constructor(descriptor?: AmbientLightDescriptor) {
 
         this.id = descriptor?.id ?? createLightId();
         this.name = descriptor?.name;
         this.color = descriptor?.color?.copy() ?? Color.black();
         this.intensity = descriptor?.intensity ?? 1;
-
-        scene?.add(this);
     }
-
-    /** The transform. It has no effect on an ambient light. */
-    public transform: TransformNode = new TransformNode();
 
     /** The unique id of this light. */
     public readonly id: number;

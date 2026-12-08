@@ -9,6 +9,8 @@ Each example lives in its own folder with an `index.html` and `main.ts`, and imp
 | [`texture_array_2d`](texture_array_2d/) | `content.loadTexture2DArrayAsync` with four 16×16 PNG layers, one quad per layer with `InspectTextureArrayMaterial` and one with `UnlitTextureArrayMaterial`, added to a `Scene` and drawn by `scene.render()` (WebGL and WebGPU). |
 | [`unlit_mesh`](unlit_mesh/) | OBJ/MTL loading with `content.loadUnlitMeshAsync` (through `framework.objLoader`), added with `scene.add`, drawn by `scene.render()`, submeshes with one unlit material each, and a rotating perspective camera view. |
 | [`blinn_phong_mesh`](blinn_phong_mesh/) | ForwardBlinnPhongMaterial from the material factory, submeshes, loaded with `content.loadBlinnPhongMeshAsync` and added to a `Scene` holding the lights (ambient, directional and orbiting point lights with intensity), drawn by `scene.render()`. |
+| [`skybox`](skybox/) | `content.loadCubeTextureKtx2Async` with a 6-face KTX2 cubemap, drawn by a `SkyboxNode` in a `Scene` around an orbit camera added as a `CameraNode3D` (WebGL and WebGPU). |
+| [`unlit_cube`](unlit_cube/) | `geometryBuilder.sphereGeometry` with `createUnlitCubeMaterial`, sampling `skybox.ktx2` by object-space position, drawn by a `MeshNode` in a `Scene` around an orbit camera (WebGL and WebGPU). |
 
 ```sh
 npm run dev:examples      # serve all examples

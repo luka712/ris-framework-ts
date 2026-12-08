@@ -11,7 +11,7 @@ import {TouchCollection} from "../input/touch/TouchCollection.ts";
 import {TouchLocation} from "../input/touch/TouchLocation.ts";
 import {InputDeviceType} from "../input/InputDeviceType.ts";
 import {CameraTransformUtilities} from "./CameraTransformUtilities.ts";
-import type {TransformNode} from "../scene/node/TransformNode.ts";
+import type {Transform} from "../scene/Transform.ts";
 
 /**
  * Camerae that support orbit movement.
@@ -56,7 +56,7 @@ export class OrbitCamera implements ICamera {
         void this.findTarget;
     }
 
-    /** The mouse sensitivity. */
+    /** The mouse sensitivity. By default, <c>0.05</c> */
     public sensitivity = 0.05;
 
     /** The speed of scrolling related options. */
@@ -65,7 +65,7 @@ export class OrbitCamera implements ICamera {
     /** The maximum scrolling speed. */
     public maxScrollSpeed: number = 50;
 
-    /** The speed of pinch.*/
+    /** The speed of the pinch.*/
     public pinchSpeed: number = 1;
 
     /** The up vector. */
@@ -122,7 +122,7 @@ export class OrbitCamera implements ICamera {
     public orbitButton = MouseButton.LEFT;
 
     /** The orbit camera's transform: the core camera's transform. Its position is the eye; the rotation is set each update to look at {@link target}. */
-    public get transform(): TransformNode {
+    public get transform(): Transform {
         return this._coreCamera.transform;
     }
 
