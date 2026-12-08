@@ -27,7 +27,7 @@ Compared with 0.4.0.
 ### Changed
 
 - When `outputColorSpace` is `SRGB`, the main render target is `RGBA8_UNORM_SRGB`. Changing `outputColorSpace` recreates it at the end of the next frame. The unused gamma uniform and `linearToGamma` are removed. See [`guides/color-output.md`](guides/color-output.md).
-- Updated `ris-ktx2` from 0.3.0 to 0.4.0-dev.21 (npm `next`, built from the development branch).
+- Updated `ris-ktx2` from 0.3.0 to 0.4.0.
 
 ## [0.4.0] - 2026-11-22
 
