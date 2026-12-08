@@ -56,24 +56,4 @@ vec3 linearToSrgb(vec3 c)
     );
 }
 
-/**
- * Converts a linear RGB color to gamma-encoded RGB.
- *
- * Applies a power function independently to each color channel:
- * gammaEncoded = pow(max(linearColor, 0.0), 1.0 / gamma).
- *
- * Negative input values are clamped to zero before conversion.
- *
- * This function performs a generic gamma correction and is not
- * equivalent to the sRGB transfer function.
- *
- * @param c Linear-light RGB color.
- * @param gamma Gamma exponent used for encoding. Must be greater than zero.
- * @return Gamma-encoded RGB color.
- */
-vec3 linearToGamma(vec3 c, float gamma)
-{
-    return pow(max(c, vec3(0.0)), vec3(1.0 / gamma));
-}
-
 #endif

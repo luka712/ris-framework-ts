@@ -25,17 +25,11 @@ export interface IMainRenderTargetRenderPipeline extends IRenderPipeline {
     /**
      * The output color space for the blit to the screen.
      * - {@link OutputColorSpace.NONE}: pass sampled values through (no encode).
-     * - {@link OutputColorSpace.SRGB}: encode linear values to sRGB in the blit shader (both backends;
-     *   the main render target stays {@link TextureFormat.RGBA8_UNORM} / linear).
-     * By default, {@link OutputColorSpace.NONE}. Set by the renderer when `renderer.outputColorSpace` changes.
+     * - {@link OutputColorSpace.SRGB}: the main render target is {@link TextureFormat.RGBA8_UNORM_SRGB} (sampling it gives linear values)
+     *   and the blit encodes to sRGB: WebGL in the shader, WebGPU through the sRGB view of the canvas texture.
+     * By default, {@link OutputColorSpace.NONE}. Set by the renderer when it creates the pipeline.
      */
     outputColorSpace: OutputColorSpace;
-
-    /**
-     * The gamma used when {@link outputColorSpace} is {@link OutputColorSpace.SRGB}.
-     * Encoding is `pow(color, 1 / gamma)`. By default, 2.2.
-     */
-    gamma: number;
 
     /** Render to the screen. */
     render(): void;

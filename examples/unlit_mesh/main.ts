@@ -1,10 +1,12 @@
 import {runWithBackendSwitcher} from "../shared/backendSwitcher.ts";
 import {
+    CameraNode3D,
     Color,
     Framework,
     type GameTime,
     type IFramework, IFrameworkConfiguration,
     type IRenderableMesh,
+    MeshNode,
     type PerspectiveCamera,
     Scene,
 } from "../../src";
@@ -29,14 +31,14 @@ runWithBackendSwitcher("#game-canvas", ({canvas, backend, isCurrent}) => {
     framework.addOnLoadContentListener(async () => {
         try {
             // One submesh per usemtl range (6 faces -> 6 submeshes), each with an unlit material coloured by its Kd.
-            // scene.add(mesh) wraps it in a SceneMesh (which owns its materials), and scene.render() draws it.
+            // A MeshNode owns the mesh and its materials; scene.render() draws it.
             scene = new Scene(framework);
-            // Passing the scene makes the camera the scene's camera.
             camera = framework.cameraFactory.createPerspectiveCamera({
                 fov: 60, aspectRatio: canvas.width / canvas.height, near: 0.1, far: 100, position: [0, 0, -3],
-            }, scene);
+            });
+            scene.add(new CameraNode3D(camera));
             cube = await framework.content.loadUnlitMeshAsync(cubeUrl);
-            scene.add(cube);
+            scene.add(new MeshNode(cube));
             status.textContent = `Loaded cube.obj: ${cube.subMeshes.length} submeshes, unlit materials.`;
         } catch (error) {
             if (!isCurrent()) {

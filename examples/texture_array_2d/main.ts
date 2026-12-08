@@ -4,6 +4,7 @@ import {
     Color,
     Framework,
     GpuBackend,
+    MeshNode,
     RenderableMesh,
     Scene,
     type GameTime,
@@ -62,7 +63,7 @@ runWithBackendSwitcher("#game-canvas", ({canvas, backend, isCurrent}) => {
                 inspectMesh.setGeometry(framework.geometryBuilder.quadGeometry(vec2.fromValues(0.42, 0.42)));
                 inspectMesh.transform.position[0] = -0.72 + layer * 0.48;
                 inspectMesh.transform.position[1] = 0.26;
-                scene.add(inspectMesh);
+                scene.add(new MeshNode(inspectMesh));
 
                 // Bottom row: the unlit texture array material.
                 const unlitMaterial: UnlitTextureArrayMaterial = framework.materialFactory.createUnlitTextureArrayMaterial();
@@ -72,7 +73,7 @@ runWithBackendSwitcher("#game-canvas", ({canvas, backend, isCurrent}) => {
                 unlitMesh.setGeometry(framework.geometryBuilder.quadGeometry(vec2.fromValues(0.42, 0.42)));
                 unlitMesh.transform.position[0] = -0.72 + layer * 0.48;
                 unlitMesh.transform.position[1] = -0.26;
-                scene.add(unlitMesh);
+                scene.add(new MeshNode(unlitMesh));
             }
 
             const backendName = backend === GpuBackend.WEB_GPU ? "WebGPU" : "WebGL";

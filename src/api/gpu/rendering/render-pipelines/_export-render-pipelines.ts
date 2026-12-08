@@ -1,4 +1,5 @@
 export * from "./ISpriteRenderPipeline.ts";
+export * from "./ISkyboxRenderPipeline.ts";
 export * from "./IMainRenderTargetRenderPipeline.ts";
 export * from "./IRenderPipelineFactory.ts";
 export * from "./IRenderPipeline.ts";
@@ -6,4 +7,5 @@ export * from "./inspect/IInspectTextureMipsRenderPipeline.ts"
 export * from "./inspect/IInspectTextureArrayRenderPipeline.ts"
 export * from "./IUnlitRenderPipeline.ts"
 export * from "./IUnlitTextureArrayRenderPipeline.ts"
+export * from "./IUnlitCubeRenderPipeline.ts"
 export * from "./IForwardBlinnPhongRenderPipeline.ts"

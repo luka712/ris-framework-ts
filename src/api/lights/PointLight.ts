@@ -1,10 +1,7 @@
 import {vec3} from "gl-matrix";
 import {Color} from "../data/Color.ts";
 import {createLightId} from "./LightId.ts";
-import type {Scene} from "../scene/Scene.ts";
 import type {ILight} from "./ILight.ts";
-import {TransformNode} from "../scene/node/TransformNode.ts";
-import {CameraTransformUtilities} from "../camera/CameraTransformUtilities.ts";
 
 /** The descriptor for a point light. All fields are optional. */
 export interface PointLightDescriptor {
@@ -20,7 +17,7 @@ export interface PointLightDescriptor {
     /** Multiplies the colour. Defaults to 1. */
     intensity?: number;
 
-    /** The initial world position (see {@link PointLight.setPosition}). Defaults to the origin. */
+    /** The world position. Defaults to the origin. */
     position?: vec3;
 
     /** Constant attenuation term. Defaults to 1. */
@@ -35,7 +32,7 @@ export interface PointLightDescriptor {
 
 /**
  * The point light. Plain data: it has no GPU resources.
- * Its position is the world position of its {@link transform}.
+ * In a scene, `PointLightNode` writes the node's world position into {@link position}.
  * Attenuation is `1 / (constant + linear * d + quadratic * d²)` for distance `d`.
  * @public
  */
@@ -53,20 +50,16 @@ export class PointLight implements ILight {
     /**
      * The constructor.
      * @param descriptor The optional descriptor. Colour and position are copied.
-     * @param scene The optional scene; the light adds itself via {@link Scene.add}.
-     * @throws Error when the scene has no free point light slot left (the light is then not in the scene).
      */
-    public constructor(descriptor?: PointLightDescriptor, scene?: Scene) {
+    public constructor(descriptor?: PointLightDescriptor) {
         this.id = descriptor?.id ?? createLightId();
         this.name = descriptor?.name;
         this.color = descriptor?.color?.copy() ?? Color.white();
         this.intensity = descriptor?.intensity ?? 1;
-        vec3.copy(this.transform.position, descriptor?.position ?? [0, 0, 0]);
+        this.position = vec3.clone(descriptor?.position ?? [0, 0, 0]);
         this.constant = descriptor?.constant ?? PointLight.DEFAULT_CONSTANT;
         this.linear = descriptor?.linear ?? PointLight.DEFAULT_LINEAR;
         this.quadratic = descriptor?.quadratic ?? PointLight.DEFAULT_QUADRATIC;
-
-        scene?.add(this);
     }
 
     /** The unique id of this light. */
@@ -81,25 +74,8 @@ export class PointLight implements ILight {
     /** Multiplies {@link color} when written to the lights buffer. */
     public intensity: number;
 
-    /** The transform. Its world position is the light position. */
-    public transform: TransformNode = new TransformNode();
-
-    /**
-     * Moves the light to a world position (converted into the parent's space when parented).
-     * @param position The world position.
-     */
-    public setPosition(position: vec3): void {
-        CameraTransformUtilities.setWorldPosition(this.transform, position);
-    }
-
-    /**
-     * Gets the world position of the light, read from the transform.
-     * @param out The optional output vector.
-     */
-    public getPosition(out: vec3 = vec3.create()): vec3 {
-        const m = this.transform.modelMatrix;
-        return vec3.set(out, m[12], m[13], m[14]);
-    }
+    /** The world position. */
+    public position: vec3;
 
     /** Constant attenuation term. */
     public constant: number;

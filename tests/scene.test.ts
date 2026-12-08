@@ -1,34 +1,52 @@
 import { describe, expect, it, vi } from "vitest";
 import { Scene } from "../src/api/scene/Scene.ts";
-import { SceneMesh } from "../src/api/scene/SceneMesh.ts";
-import { RenderableMesh } from "../src/api/meshes/RenderableMesh.ts";
+import { Node } from "../src/api/scene/node/Node.ts";
+import { CameraNode3D } from "../src/api/scene/node/CameraNode3D.ts";
+import { AmbientLightNode } from "../src/api/scene/node/AmbientLightNode.ts";
+import { DirectionalLightNode } from "../src/api/scene/node/DirectionalLightNode.ts";
+import { MeshNode } from "../src/api/scene/node/MeshNode.ts";
+import { PointLightNode } from "../src/api/scene/node/PointLightNode.ts";
+import { SkyboxNode } from "../src/api/scene/node/SkyboxNode.ts";
 import { MeshFactory } from "../src/api/meshes/MeshFactory.ts";
 import { GeometryBuilder } from "../src/api/geometry/GeometryBuilder.ts";
 import { GeometryFormat } from "../src/api/geometry/GeometryFormat.ts";
 import { AmbientLight } from "../src/api/lights/AmbientLight.ts";
 import { PointLight } from "../src/api/lights/PointLight.ts";
 import { DirectionalLight } from "../src/api/lights/DirectionalLight.ts";
+import { Transform } from "../src/api/scene/Transform.ts";
 import type { IFramework } from "../src/api/IFramework.ts";
 import type { IMaterial } from "../src/api/material/IMaterial.ts";
 import type { GameTime } from "../src/api/time/GameTime.ts";
 import type { ICamera } from "../src/api/camera/ICamera.ts";
-import { PerspectiveCamera } from "../src/api/camera/PerspectiveCamera.ts";
-import { SpriteMaterial } from "../src/api/material/SpriteMaterial.ts";
+import type { ICubeTexture } from "../src/api/gpu/texture/ICubeTexture.ts";
+
+const skyboxMaterial = () => ({ camera: undefined as unknown, texture: undefined as unknown, beforeRender: vi.fn(), render: vi.fn(), dispose: vi.fn() });
 
 function fakeFramework() {
+    const skyboxMaterials: ReturnType<typeof skyboxMaterial>[] = [];
     const framework = {
         lightsFactory: {
-            createAmbientLight: vi.fn((desc: unknown, scene?: Scene) => new AmbientLight(desc as never, scene)),
+            createAmbientLight: vi.fn(() => new AmbientLight()),
+            createDirectionalLight: vi.fn(() => new DirectionalLight()),
+            createPointLight: vi.fn(() => new PointLight()),
         },
         geometryBuilder: new GeometryBuilder(),
         bufferFactory: { createVertexBuffer: vi.fn(() => ({ dispose: vi.fn() })), createIndexBuffer: vi.fn(() => ({ dispose: vi.fn() })) },
+        materialFactory: {
+            createSkyboxMaterial: vi.fn((desc: { texture: unknown }) => {
+                const m = { ...skyboxMaterial(), texture: desc.texture };
+                skyboxMaterials.push(m);
+                return m;
+            }),
+        },
     } as unknown as IFramework;
     (framework as unknown as { meshFactory: MeshFactory }).meshFactory = new MeshFactory(framework);
-    return { framework };
+    return { framework, skyboxMaterials };
 }
 
 const material = () => ({
     geometryFormat: GeometryFormat.POS3_COLOR4_TEXTURECOORDS2,
+    camera: undefined as unknown,
     beforeRender: vi.fn(),
     renderMesh: vi.fn(),
     dispose: vi.fn(),
@@ -41,291 +59,142 @@ const lightsMaterial = () => ({
     pointLights: [] as PointLight[],
 });
 
+const camera = () => ({ transform: new Transform(), projectionViewBuffer: {}, positionBuffer: {} }) as unknown as ICamera;
 const triangles = () => new GeometryBuilder().create({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2, 2, 1, 0] });
+const time = {} as GameTime;
 
 describe("Scene", () => {
-    it("creates and registers an active ambient light", () => {
-        const { framework } = fakeFramework();
-        const scene = new Scene(framework);
-        expect(scene.ambientLights).toEqual([scene.activeAmbientLight]);
-
-        const other = new AmbientLight();
-        scene.activeAmbientLight = other;
-        expect(scene.ambientLights).toContain(other);
-    });
-
-    it("hands its ambient light and its light lists (by reference) to lights materials", () => {
-        const { framework } = fakeFramework();
-        const scene = new Scene(framework);
-        const lit = lightsMaterial();
-        const plain = material();
-        const mesh = framework.meshFactory.createWithSubMeshes(triangles(), [
-            { material: lit as unknown as IMaterial, indexStart: 0, indexCount: 3 },
-            { material: plain, indexStart: 3, indexCount: 3 },
-        ]);
-        scene.add(mesh);
-        expect(lit.ambientLight).toBe(scene.activeAmbientLight);
-        expect(lit.directionalLights).toBe(scene.directionalLights);
-        expect(lit.pointLights).toBe(scene.pointLights);
-        expect("pointLights" in plain).toBe(false);
-
-        const lamp = new PointLight(undefined, scene);
-        expect(lit.pointLights).toEqual([lamp]);
-
-        const other = new AmbientLight();
-        scene.activeAmbientLight = other;
-        scene.update({} as GameTime);
-        expect(lit.ambientLight).toBe(other);
-    });
-
-    it("wraps added meshes in a SceneMesh and render() draws every submesh once", () => {
-        const { framework } = fakeFramework();
-        const scene = new Scene(framework);
-        const a = material();
-        const b = material();
-        const mesh = framework.meshFactory.createWithSubMeshes(triangles(), [
-            { material: a, indexStart: 0, indexCount: 3 },
-            { material: b, indexStart: 3, indexCount: 3 },
-        ]);
-        scene.add(mesh);
-        expect(scene.meshes).toEqual([mesh]);
-        expect(scene.sceneMeshes[0]).toBeInstanceOf(SceneMesh);
-        expect(scene.sceneMeshes[0].mesh).toBe(mesh);
-
-        scene.render();
-        expect(a.beforeRender).toHaveBeenCalledOnce();
-        expect(a.renderMesh).toHaveBeenCalledWith(mesh.subMeshes[0]);
-        expect(b.renderMesh).toHaveBeenCalledWith(mesh.subMeshes[1]);
-    });
-
-    it("render() draws a plain renderable mesh with its own material", () => {
+    it("uses the last active camera in hierarchy order and gives it to the mesh materials", () => {
         const { framework } = fakeFramework();
         const scene = new Scene(framework);
         const m = material();
-        const mesh = framework.meshFactory.create(triangles(), m);
-        scene.add(new SceneMesh(mesh));
+        const [a, b, c] = [camera(), camera(), camera()];
+        const group = new Node();
+        group.addChild(new CameraNode3D(b));
+        const last = new CameraNode3D(c);
+        scene.add(new CameraNode3D(a));
+        scene.add(group);
+        scene.add(last);
+        scene.add(new MeshNode(framework.meshFactory.create(triangles(), m)));
 
-        scene.render();
-        expect(m.beforeRender).toHaveBeenCalledOnce();
-        expect(m.renderMesh).toHaveBeenCalledWith(mesh);
+        scene.update(time);
+        expect(scene.camera).toBe(c);
+        expect(m.camera).toBe(c);
+
+        last.active = false;
+        scene.update(time);
+        expect(scene.camera).toBe(b);
+        expect(m.camera).toBe(b);
     });
 
-    it("dispose() disposes each scene mesh once: the mesh and each distinct material", () => {
+    it("skips an inactive node together with its subtree", () => {
         const { framework } = fakeFramework();
+        const scene = new Scene(framework);
+        const group = new Node();
+        const meshNode = new MeshNode(framework.meshFactory.create(triangles(), material()));
+        group.addChild(meshNode);
+        scene.add(group);
+
+        scene.update(time);
+        expect(scene.meshes).toEqual([meshNode]);
+        group.active = false;
+        scene.update(time);
+        expect(scene.meshes).toEqual([]);
+    });
+
+    it("hands the active lights to lights materials; the last active ambient light wins", () => {
+        const { framework } = fakeFramework();
+        const scene = new Scene(framework);
+        const m = lightsMaterial();
+        scene.add(new MeshNode(framework.meshFactory.create(triangles(), m as unknown as IMaterial)));
+        const defaultAmbient = scene.ambientLight;
+
+        const ambientNode = new AmbientLightNode(framework);
+        const sunNode = new DirectionalLightNode(framework);
+        const pointNode = new PointLightNode(framework);
+        const off = new PointLightNode(framework);
+        off.active = false;
+        [ambientNode, sunNode, pointNode, off].forEach(n => scene.add(n));
+        const [ambient, sun, point] = [ambientNode.light, sunNode.light, pointNode.light];
+
+        scene.update(time);
+        expect(m.ambientLight).toBe(ambient);
+        expect(m.directionalLights).toEqual([sun]);
+        expect(m.pointLights).toEqual([point]);
+        expect(m.pointLights).toBe(scene.pointLights);
+
+        ambientNode.intensity = 2;
+        expect(ambient.intensity).toBe(2);
+
+        expect(scene.remove(ambientNode)).toBe(true);
+        scene.update(time);
+        expect(m.ambientLight).toBe(defaultAmbient);
+    });
+
+    it("throws when more lights are active than there are slots", () => {
+        const { framework } = fakeFramework();
+        const scene = new Scene(framework);
+        for (let i = 0; i < 4; i++) {
+            scene.add(new DirectionalLightNode(framework));
+        }
+        expect(() => scene.update(time)).toThrow("directional lights are active");
+    });
+
+    it("throws for a camera that is not initialized", () => {
+        const { framework } = fakeFramework();
+        const scene = new Scene(framework);
+        scene.add(new CameraNode3D({ transform: new Transform() } as unknown as ICamera));
+        expect(() => scene.update(time)).toThrow("not initialized");
+    });
+
+    it("renders active skyboxes before meshes and gives them the camera", () => {
+        const { framework, skyboxMaterials } = fakeFramework();
+        const scene = new Scene(framework);
+        const order: string[] = [];
+        const m = material();
+        m.beforeRender.mockImplementation(() => order.push("mesh"));
+        scene.add(new MeshNode(framework.meshFactory.create(triangles(), m)));
+        const skybox = new SkyboxNode(framework, {} as ICubeTexture);
+        const inactiveSkybox = new SkyboxNode(framework, {} as ICubeTexture);
+        inactiveSkybox.active = false;
+        scene.add(skybox);
+        scene.add(inactiveSkybox);
+        const cam = camera();
+        scene.add(new CameraNode3D(cam));
+        skyboxMaterials[0].render.mockImplementation(() => order.push("skybox"));
+
+        scene.update(time);
+        scene.render();
+        expect(order).toEqual(["skybox", "mesh"]);
+        expect(skyboxMaterials[0].camera).toBe(cam);
+        expect(skyboxMaterials[1].render).not.toHaveBeenCalled();
+    });
+
+    it("MeshNode rejects a sub mesh and shares the mesh transform", () => {
+        const { framework } = fakeFramework();
+        const mesh = framework.meshFactory.createWithSubMeshes(triangles(), [{ material: material(), indexStart: 0, indexCount: 3 }]);
+        expect(new MeshNode(mesh).transform).toBe(mesh.transform);
+        expect(() => new MeshNode(mesh.subMeshes[0])).toThrow("expected a root mesh");
+    });
+
+    it("dispose() disposes every mesh and skybox node once, active or not", () => {
+        const { framework, skyboxMaterials } = fakeFramework();
         const scene = new Scene(framework);
         const shared = material();
         const mesh = framework.meshFactory.createWithSubMeshes(triangles(), [
             { material: shared, indexStart: 0, indexCount: 3 },
             { material: shared, indexStart: 3, indexCount: 3 },
         ]);
-        scene.add(mesh);
+        const meshNode = new MeshNode(mesh);
+        meshNode.active = false;
+        scene.add(meshNode);
+        scene.add(new SkyboxNode(framework, {} as ICubeTexture));
         const dispose = vi.spyOn(mesh, "dispose");
 
         scene.dispose();
         scene.dispose();
         expect(dispose).toHaveBeenCalledOnce();
         expect(shared.dispose).toHaveBeenCalledOnce();
-        expect(scene.meshes).toEqual([]);
-    });
-
-    it("update() assigns its camera to mesh and submesh materials, only when it changed", () => {
-        const { framework } = fakeFramework();
-        const scene = new Scene(framework);
-        let sets = 0;
-        const withCamera = () => {
-            let camera: ICamera | undefined;
-            const m = material();
-            Object.defineProperty(m, "camera", {
-                get: () => camera,
-                set: (value: ICamera | undefined) => { camera = value; sets++; },
-                enumerable: true,
-            });
-            return m as typeof m & { camera?: ICamera };
-        };
-        const own = withCamera();
-        const a = withCamera();
-        const b = withCamera();
-        const noCamera = material();
-        const geometry = new GeometryBuilder().create({ positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], indices: [0, 1, 2, 2, 1, 0] });
-        scene.add(framework.meshFactory.create(geometry, own));
-        scene.add(framework.meshFactory.createWithSubMeshes(geometry, [
-            { material: a, indexStart: 0, indexCount: 3 },
-            { material: b, indexStart: 3, indexCount: 3 },
-        ]));
-        scene.add(framework.meshFactory.create(geometry, noCamera));
-
-        scene.update({} as GameTime);
-        expect(sets).toBe(0);
-
-        const camera = { projectionViewBuffer: {}, positionBuffer: {} } as unknown as ICamera;
-        scene.camera = camera;
-        scene.update({} as GameTime);
-        expect([own.camera, a.camera, b.camera]).toEqual([camera, camera, camera]);
-        // Every material gets the camera now (no type guard); a plain material just stores it.
-        expect((noCamera as { camera?: ICamera }).camera).toBe(camera);
-        expect(sets).toBe(3);
-
-        scene.update({} as GameTime);
-        expect(sets).toBe(3);
-
-        const next = { projectionViewBuffer: {}, positionBuffer: {} } as unknown as ICamera;
-        scene.camera = next;
-        scene.update({} as GameTime);
-        expect(a.camera).toBe(next);
-        expect(sets).toBe(6);
-    });
-
-    describe("add / remove", () => {
-        const fakeCamera = () => ({ projectionViewBuffer: {}, positionBuffer: {}, viewMatrix: {}, updateBuffers: vi.fn() }) as unknown as ICamera;
-
-        it("meshes: added once, assigned the camera, removed (not disposed)", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            const camera = fakeCamera();
-            scene.camera = camera;
-            const m = { ...material(), camera: undefined as unknown };
-            const mesh = new RenderableMesh(framework, m as unknown as IMaterial);
-            const dispose = vi.spyOn(mesh, "dispose");
-            scene.add(mesh);
-            scene.add(mesh);
-            expect(scene.meshes).toEqual([mesh]);
-            expect(m.camera).toBe(camera);
-            expect(scene.remove(mesh)).toBe(true);
-            expect(scene.remove(mesh)).toBe(false);
-            expect(scene.meshes).toEqual([]);
-            expect(dispose).not.toHaveBeenCalled();
-        });
-
-        it("ambient lights: added once; the active one cannot be removed", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            const extra = new AmbientLight();
-            scene.add(extra);
-            scene.add(extra);
-            expect(scene.ambientLights).toEqual([scene.activeAmbientLight, extra]);
-            expect(() => scene.remove(scene.activeAmbientLight)).toThrow("cannot remove the active ambient light");
-            expect(scene.remove(extra)).toBe(true);
-            expect(scene.remove(extra)).toBe(false);
-            const selfAdded = new AmbientLight(undefined, scene);
-            expect(scene.ambientLights).toContain(selfAdded);
-        });
-
-        it("directional and point lights go to the scene lists, once, up to 3 and 5", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            const sun = new DirectionalLight();
-            const lamp = new PointLight();
-            scene.add(sun);
-            scene.add(sun);
-            scene.add(lamp);
-            expect(scene.directionalLights).toEqual([sun]);
-            expect(scene.pointLights).toEqual([lamp]);
-            expect(scene.remove(sun)).toBe(true);
-            expect(scene.remove(sun)).toBe(false);
-            expect(scene.directionalLights).toEqual([]);
-            for (let i = 0; i < 4; i++) new PointLight(undefined, scene);
-            expect(() => new PointLight(undefined, scene)).toThrow(/all 5 point light slots are in use/);
-            new DirectionalLight(undefined, scene); new DirectionalLight(undefined, scene); new DirectionalLight(undefined, scene);
-            expect(() => scene.add(new DirectionalLight())).toThrow(/all 3 directional light slots/);
-        });
-
-        it("the deprecated addLight/removeLight delegate to add/remove", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            const add = vi.spyOn(scene, "add");
-            const remove = vi.spyOn(scene, "remove");
-            const lamp = new PointLight();
-            scene.addLight(lamp);
-            scene.removeLight(lamp);
-            expect(add).toHaveBeenCalledWith(lamp);
-            expect(remove).toHaveBeenCalledWith(lamp);
-        });
-
-        it("cameras: add sets scene.camera; removing the active one clears it, another returns false", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            const camera = fakeCamera();
-            const other = fakeCamera();
-            scene.add(camera);
-            scene.add(camera);
-            expect(scene.camera).toBe(camera);
-            expect(scene.remove(other)).toBe(false);
-            expect(scene.camera).toBe(camera);
-            expect(scene.remove(camera)).toBe(true);
-            expect(scene.camera).toBeUndefined();
-            expect(scene.remove(camera)).toBe(false);
-        });
-
-        it("adds a camera to nodes (it is a scene object), updates its transform and removes it", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            const camera = new PerspectiveCamera({} as IFramework, { fov: 60, aspectRatio: 1, near: 0.1, far: 100 }, scene);
-            expect(scene.camera).toBe(camera);
-            expect(scene.nodes).toContain(camera);
-            scene.add(camera);
-            expect(scene.nodes.filter(n => n === camera)).toHaveLength(1);
-            camera.transform.position[0] = 5;
-            scene.update({} as GameTime);
-            expect(camera.transform.modelMatrix[12]).toBe(5);
-            expect(scene.remove(camera)).toBe(true);
-            expect(scene.nodes).not.toContain(camera);
-            expect(scene.camera).toBeUndefined();
-        });
-
-        it("adds lights to nodes (they are scene objects) and removes them", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            expect(scene.nodes).toContain(scene.activeAmbientLight);
-            const point = new PointLight({ position: [1, 2, 3] }, scene);
-            const sun = new DirectionalLight(undefined, scene);
-            scene.addLight(point);
-            expect(scene.nodes.filter(n => n === point)).toHaveLength(1);
-            expect(scene.nodes).toContain(sun);
-            expect(scene.remove(point)).toBe(true);
-            expect(scene.nodes).not.toContain(point);
-            expect(scene.pointLights).not.toContain(point);
-        });
-
-        it("assigns the camera to every material, including ones without camera buffers", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            const pipeline = { geometryFormat: GeometryFormat.POS3_COLOR4_TEXTURECOORDS2, textureSampler: undefined, spriteTexture: undefined };
-            const createSpriteRenderPipeline = vi.fn(() => pipeline);
-            const sprite = new SpriteMaterial({ renderPipelineFactory: { createSpriteRenderPipeline } } as unknown as IFramework,
-                { projectionViewBuffer: {}, texture: {}, sampler: {} } as never);
-            const plain = material();
-            scene.add(new RenderableMesh(framework, sprite));
-            scene.add(new RenderableMesh(framework, plain));
-            const camera = { projectionViewBuffer: {}, positionBuffer: {}, viewMatrix: {}, updateBuffers: vi.fn() } as unknown as ICamera;
-            scene.camera = camera;
-            scene.update({} as GameTime);
-            // The sprite only stores the camera: no pipeline changes, no buffer access.
-            expect(sprite.camera).toBe(camera);
-            expect(createSpriteRenderPipeline).toHaveBeenCalledOnce();
-            expect(pipeline.textureSampler).toEqual({});
-            expect(plain.camera).toBe(camera);
-        });
-
-        it("defers assigning a camera without buffers (not initialized yet) to update()", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            const m = { ...material(), camera: undefined as unknown };
-            scene.add(new RenderableMesh(framework, m as unknown as IMaterial));
-            const camera = { projectionViewBuffer: undefined, positionBuffer: undefined, viewMatrix: {}, updateBuffers: vi.fn() } as unknown as { projectionViewBuffer: unknown; positionBuffer: unknown };
-            scene.add(camera as unknown as ICamera);
-            expect(scene.camera).toBe(camera);
-            expect(m.camera).toBeUndefined();
-            camera.projectionViewBuffer = {};
-            camera.positionBuffer = {};
-            scene.update({} as GameTime);
-            expect(m.camera).toBe(camera);
-        });
-
-        it("rejects unsupported items", () => {
-            const { framework } = fakeFramework();
-            const scene = new Scene(framework);
-            expect(() => scene.add({} as never)).toThrow("Scene.add: expected");
-            expect(() => scene.remove(42 as never)).toThrow("Scene.remove: expected");
-        });
+        expect(skyboxMaterials[0].dispose).toHaveBeenCalledOnce();
     });
 });

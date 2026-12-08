@@ -35,6 +35,7 @@ export interface IRendererConfiguration {
     /**
      * The output color space. By default, {@link OutputColorSpace.NONE}: no color management, values are written to the screen as-is.
      * Use {@link OutputColorSpace.SRGB} to encode linear shader output to sRGB once at present. Material shaders never convert gamma in either mode.
+     * Changing it recreates the main render target at the end of the next frame (RGBA8_UNORM_SRGB for SRGB, RGBA8_UNORM otherwise).
      */
     outputColorSpace: OutputColorSpace;
 }

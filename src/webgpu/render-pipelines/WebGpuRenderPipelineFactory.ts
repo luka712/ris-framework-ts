@@ -7,18 +7,22 @@ import type {
     IMainRenderTargetRenderPipeline,
     IPrimitiveState,
     IRenderPipelineFactory,
+    ISkyboxRenderPipeline,
     ISpriteRenderPipeline,
     ITexture2D,
     IUniformBuffer,
     IUnlitRenderPipeline,
     IUnlitTextureArrayRenderPipeline,
+    IUnlitCubeRenderPipeline,
 } from "../../api/index.ts";
 import {WebGpuMainRenderTargetRenderPipeline} from "./WebGpuMainRenderTargetRenderPipeline.ts";
 import {WebGpuUnlitRenderPipeline} from "./material/WebGpuUnlitRenderPipeline.ts";
 import {WebGpuUnlitTextureArrayRenderPipeline} from "./material/WebGpuUnlitTextureArrayRenderPipeline.ts";
+import {WebGpuUnlitCubeRenderPipeline} from "./material/WebGpuUnlitCubeRenderPipeline.ts";
 import {WebGpuSpriteRenderPipeline} from "./sprite/WebGpuSpriteRenderPipeline.ts";
 import {WebGpuInspectTextureArrayRenderPipeline} from "./inspect/WebGpuInspectTextureArrayRenderPipeline.ts";
 import {WebGpuInspectTextureMipsRenderPipeline} from "./inspect/WebGpuInspectTextureMipsRenderPipeline.ts";
+import {WebGpuSkyboxRenderPipeline} from "./WebGpuSkyboxRenderPipeline.ts";
 
 /**
  * The WebGPU render pipeline factory. Implements the main render target, unlit, unlit texture array, sprite, inspect texture mips and inspect texture array pipelines.
@@ -65,9 +69,32 @@ export class WebGpuRenderPipelineFactory implements IRenderPipelineFactory {
         return pipeline;
     }
 
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    public createUnlitCubeRenderPipeline(projectionViewBuffer: IUniformBuffer,
+                                         modelBuffer: IUniformBuffer,
+                                         materialBuffer: IUniformBuffer,
+                                         primitiveState?: IPrimitiveState): IUnlitCubeRenderPipeline {
+        const pipeline = new WebGpuUnlitCubeRenderPipeline(this._framework, projectionViewBuffer, modelBuffer, materialBuffer, primitiveState);
+        pipeline.initialize();
+        return pipeline;
+    }
+
     /** @inheritDoc */
     public createSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISpriteRenderPipeline {
         const pipeline = new WebGpuSpriteRenderPipeline(this._framework, projectionViewBuffer);
+        pipeline.initialize();
+        return pipeline;
+    }
+
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    public createSkyboxRenderPipeline(projectionBuffer: IUniformBuffer, viewBuffer: IUniformBuffer): ISkyboxRenderPipeline {
+        const pipeline = new WebGpuSkyboxRenderPipeline(this._framework, projectionBuffer, viewBuffer);
         pipeline.initialize();
         return pipeline;
     }

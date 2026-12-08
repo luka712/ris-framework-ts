@@ -1,12 +1,10 @@
 import type {Color} from "../data/Color.ts";
-import type {ISceneObject} from "../scene/ISceneObject.ts";
 
 /**
- * The common interface of all lights. A light is a scene object: its `transform` is the single source of truth
- * for where it is (point lights) or where it points (directional lights). The ambient light ignores its transform.
+ * The common interface of all lights. Lights are plain data; in a scene, a light node's transform drives them.
  * @public
  */
-export interface ILight extends ISceneObject {
+export interface ILight {
 
     /** The unique id of this light. */
     readonly id: number;

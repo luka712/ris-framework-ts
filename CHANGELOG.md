@@ -4,6 +4,31 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 An unreleased version is dated `{{YYYY-MM-DD}}`; the publish pipeline fills in the date when it is merged to `main`.
 
+## [0.5.0] - {{YYYY-MM-DD}}
+
+Compared with 0.4.0.
+
+### Breaking changes
+
+- The scene is a node tree under `scene.root`; `scene.add` and `scene.remove` take a `Node`. `ISceneObject`, `SceneMesh`, `TransformNode`, `scene.nodes`, `scene.sceneMeshes`, the `scene.camera` setter, `scene.addLight`/`removeLight` and `scene.activeAmbientLight` are removed. Use `MeshNode`, `CameraNode3D`, `SkyboxNode` and the light nodes.
+- `PointLight` and `DirectionalLight` have no transform. They have plain `position` and `direction`; `setPosition`/`getPosition` and `setDirection`/`getDirection` are removed.
+- The lights factory interface `AmbientLightFactory` is now `LightsFactory`.
+
+### Added
+
+- Cube textures (`ICubeTexture`) on WebGL and WebGPU, with `textureFactory.createCubeTexture`, `createCubeTextureFromKtx2` and `createCubeTextureFacesFromKtx2`.
+- `content.loadCubeTextureAsync` (six face images), `loadCubeTextureKtx2Async` and `loadCubeTextureFacesKtx2Async`.
+- Skybox material, skybox pipelines and `SkyboxNode` on WebGL and WebGPU, and the skybox example.
+- Scene nodes: `Node`, `Node2D`, `Node3D`, `CameraNode3D`, `MeshNode`, `SkyboxNode`, and `AmbientLightNode`, `DirectionalLightNode` and `PointLightNode`.
+- `LightsFactory.createDirectionalLight` and `createPointLight`.
+- `geometryBuilder.cubeGeometry` and `sphereGeometry`.
+- Unlit cube material: `materialFactory.createUnlitCubeMaterial`, sampling a cube texture with the object-space position, and the `unlit_cube` example.
+
+### Changed
+
+- When `outputColorSpace` is `SRGB`, the main render target is `RGBA8_UNORM_SRGB`. Changing `outputColorSpace` recreates it at the end of the next frame. The unused gamma uniform and `linearToGamma` are removed. See [`guides/color-output.md`](guides/color-output.md).
+- Updated `ris-ktx2` from 0.3.0 to 0.4.0-dev.21 (npm `next`, built from the development branch).
+
 ## [0.4.0] - 2026-11-22
 
 Compared with 0.3.0.

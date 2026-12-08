@@ -6,6 +6,8 @@ export * from "./MaterialFactory.ts"
 export * from "./SpriteMaterial.ts"
 export * from "./UnlitMaterial.ts"
 export * from "./UnlitTextureArrayMaterial.ts"
+export * from "./UnlitCubeMaterial.ts"
 export * from "./IUnlitMaterialDescriptor.ts";
 export * from "./ForwardBlinnPhongMaterial.ts"
 export * from "./ILightsMaterial.ts"
+export * from "./SkyboxMaterial.ts"

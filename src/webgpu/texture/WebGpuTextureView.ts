@@ -9,6 +9,7 @@ import {vec2} from "gl-matrix";
 import {WebGpuUtilities} from "../utilities/WebGpuUtilities.ts";
 import type {WebGpuTexture2D} from "./WebGpuTexture2D.ts";
 import type {WebGpuTexture2DArray} from "./WebGpuTexture2DArray.ts";
+import type {WebGpuCubeTexture} from "./WebGpuCubeTexture.ts";
 
 /**
  * The WebGPU texture view. Wraps a native {@link GPUTextureView} created with `GPUTexture.createView`,
@@ -25,7 +26,7 @@ export class WebGpuTextureView implements ITextureView2D {
      * @param texture The texture this view is created from.
      * @param descriptor The view descriptor.
      */
-    public constructor(_framework: IFramework, texture: WebGpuTexture2D | WebGpuTexture2DArray, descriptor: ITextureViewDescriptor) {
+    public constructor(_framework: IFramework, texture: WebGpuTexture2D | WebGpuTexture2DArray | WebGpuCubeTexture, descriptor: ITextureViewDescriptor) {
         let viewFormat = descriptor.viewFormat;
         if (viewFormat === undefined) {
             viewFormat = texture.textureFormat;

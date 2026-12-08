@@ -14,6 +14,9 @@ class TestFactory extends ATextureFactory {
     protected _createAndInitializeTexture2DArray(): never {
         throw new Error("Not implemented.");
     }
+    protected _createAndInitializeCubeTexture(): never {
+        throw new Error("Not implemented.");
+    }
 }
 
 function createFactory(rendererColorSpace = OutputColorSpace.NONE, bc = true) {

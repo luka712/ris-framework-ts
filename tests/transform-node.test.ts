@@ -1,12 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { mat4 } from "gl-matrix";
-import { Node, TransformNode, type ISceneObject, Scene } from "../src/api/index.ts";
-import type { IFramework } from "../src/api/IFramework.ts";
-import type { GameTime } from "../src/api/time/GameTime.ts";
+import { Node, Transform } from "../src/api/index.ts";
 
-describe("TransformNode", () => {
+describe("Transform", () => {
     it("computes T * Ry * Rx * Rz * S without update() and detects in-place edits", () => {
-        const node = new TransformNode();
+        const node = new Transform();
         expect(mat4.equals(node.modelMatrix, mat4.create())).toBe(true);
 
         node.position = [1, 2, 3];
@@ -24,8 +22,8 @@ describe("TransformNode", () => {
     });
 
     it("multiplies the parent's world matrix with the local matrix", () => {
-        const parent = new TransformNode();
-        const child = new TransformNode();
+        const parent = new Transform();
+        const child = new Transform();
         parent.addChild(child);
         expect(child.parent).toBe(parent);
         expect(parent.children).toEqual([child]);
@@ -44,6 +42,21 @@ describe("TransformNode", () => {
         expect(child.modelMatrix[12]).toBeCloseTo(1);
     });
 
+    it("version changes with its own edits, reparenting and ancestor edits only", () => {
+        const parent = new Transform(), child = new Transform();
+        const v0 = child.version;
+        expect(child.version).toBe(v0);
+        child.position[0] = 1;
+        const v1 = child.version;
+        expect(v1).not.toBe(v0);
+        parent.addChild(child);
+        const v2 = child.version;
+        expect(v2).not.toBe(v1);
+        expect(child.version).toBe(v2);
+        parent.scale[0] = 2;
+        expect(child.version).not.toBe(v2);
+    });
+
     it("moves a child between parents and rejects cycles", () => {
         const a = new Node(), b = new Node(), c = new Node();
         a.addChild(c);
@@ -51,28 +64,5 @@ describe("TransformNode", () => {
         expect(a.children).toHaveLength(0);
         expect(c.parent).toBe(b);
         expect(() => c.addChild(b)).toThrow();
-    });
-});
-
-describe("Scene nodes", () => {
-    const framework = { lightsFactory: { createAmbientLight: () => ({}) } } as unknown as IFramework;
-
-    it("adds, updates and removes a scene object", () => {
-        const scene = new Scene(framework);
-        const transform = new TransformNode();
-        const update = vi.spyOn(transform, "update");
-        const obj: ISceneObject = { transform };
-
-        scene.add(obj);
-        scene.add(obj);
-        expect(scene.nodes).toEqual([obj]);
-        expect(scene.meshes).toHaveLength(0);
-
-        const time = {} as GameTime;
-        scene.update(time);
-        expect(update).toHaveBeenCalledWith(time);
-
-        expect(scene.remove(obj)).toBe(true);
-        expect(scene.nodes).toHaveLength(0);
     });
 });

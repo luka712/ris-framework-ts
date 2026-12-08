@@ -27,8 +27,8 @@ export interface ISwapChainDescriptor {
 
     /**
      * The desired output color space.
-     * Currently both swap chains present RGBA8_UNORM and ignore this: sRGB output is handled by the renderer's main render target
-     * (its RGBA8_UNORM_SRGB view, plus the WebGL main render target pipeline's encoding), not by the swap chain.
+     * The WebGL swap chain ignores this: the default framebuffer is never sRGB, so the main render target pipeline's shader encodes.
+     * The WebGPU swap chain starts with it and renders through the sRGB view of the canvas texture for {@link OutputColorSpace.SRGB}.
      * By default, `OutputColorSpace.NONE`: no color management, values are written to the screen as-is.
      */
     desiredOutputColorSpace?: OutputColorSpace;

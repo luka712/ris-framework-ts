@@ -1,6 +1,6 @@
 import {TextureFormat} from "../TextureFormat.ts";
 import type {IDisposable} from "../../../core/IDisposable.ts";
-import {TextureViewDimension} from "../TextureViewDimension.ts";
+import {TextureViewDimension} from "./TextureViewDimension.ts";
 import type {vec2} from "gl-matrix";
 
 /**

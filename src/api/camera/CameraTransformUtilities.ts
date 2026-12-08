@@ -1,5 +1,5 @@
 import {mat3, mat4, vec3} from "gl-matrix";
-import {TransformNode} from "../scene/node/TransformNode.ts";
+import type {Transform} from "../scene/Transform.ts";
 
 const _f = vec3.create();
 const _x = vec3.create();
@@ -87,14 +87,14 @@ export class CameraTransformUtilities {
 
     /**
      * Rotates a camera transform to look at a world-space point with a world-space up hint.
-     * When the transform has a `TransformNode` parent, the target and up are converted into the parent's space.
+     * When the transform has a parent, the target and up are converted into the parent's space.
      * @param transform The camera transform.
      * @param target The world point.
      * @param up The world up hint.
      */
-    public static aimTransform(transform: TransformNode, target: vec3, up: vec3): void {
+    public static aimTransform(transform: Transform, target: vec3, up: vec3): void {
         const parent = transform.parent;
-        if (parent instanceof TransformNode) {
+        if (parent) {
             mat4.invert(_m, parent.modelMatrix);
             vec3.transformMat4(_t, target, _m);
             mat3.fromMat4(_n, _m);
@@ -106,11 +106,11 @@ export class CameraTransformUtilities {
     }
 
     /**
-     * Writes a world position into `transform.position`, converting into the parent's space when it has a `TransformNode` parent.
+     * Writes a world position into `transform.position`, converting into the parent's space when it has a parent.
      */
-    public static setWorldPosition(transform: TransformNode, world: vec3): void {
+    public static setWorldPosition(transform: Transform, world: vec3): void {
         const parent = transform.parent;
-        if (parent instanceof TransformNode) {
+        if (parent) {
             mat4.invert(_m, parent.modelMatrix);
             vec3.transformMat4(transform.position, world, _m);
         } else {
@@ -132,7 +132,7 @@ export class CameraAim {
      * The constructor.
      * @param _transform Returns the camera transform. Called on every access, so a replaced transform is picked up.
      */
-    public constructor(private readonly _transform: () => TransformNode) {
+    public constructor(private readonly _transform: () => Transform) {
     }
 
     /**

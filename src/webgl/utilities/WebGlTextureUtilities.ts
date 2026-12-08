@@ -1,5 +1,5 @@
 import {WebGlConverter} from "./WebGlConverter.ts";
-import {TextureFormat, TextureUtilities} from "../../api";
+import {type ICubeTextureDataDescriptor, TextureFormat, TextureUtilities} from "../../api";
 import {vec2} from "gl-matrix";
 import {WebGlUtilities} from "./WebGlUtilities.ts";
 
@@ -403,6 +403,214 @@ export class WebGlTextureUtilities {
             gl.deleteTexture(texture);
             throw new Error(`WebGlTextureUtilities.createCompressedTexture2DArray: WebGL error ${WebGlUtilities.error.errorToStr(error)} while creating '${name}' ` +
                 `(${textureFormat}, ${width}x${height}, ${layers} layers, ${mipLevels} mip levels).`);
+        }
+
+        return texture;
+    }
+
+    /**
+     * Creates a cube texture (`TEXTURE_CUBE_MAP`). Face size must be square (`width === height`).
+     * @param gl The WebGL rendering context.
+     * @param width The width of each face in pixels. Must equal {@link height}.
+     * @param height The height of each face in pixels. Must equal {@link width}.
+     * @param data The cube texture data per mip level. If null, an uninitialized texture will be created.
+     * @param textureFormat The format of the texture. If not specified, RGBA8_UNORM will be used.
+     * @param useMipMaps True to generate mipmaps for the texture, false otherwise. By default, it is false.
+     * @param anisotropy The level of anisotropic filtering to use when sampling the texture. A value of 1 means no anisotropic filtering, while higher values (e.g., 4, 8, 16) indicate increasing levels of anisotropic filtering. By default, it is 1 (no anisotropic filtering).
+     * Values above 1 are not implemented yet and throw.
+     * @param label The label for the texture. This can be used for debugging purposes to identify the texture in graphics debuggers.
+     * @returns The created WebGL texture.
+     * @throws Error when `width !== height`, mipmap generation is requested for a format other than RGBA8_UNORM or RGBA8_UNORM_SRGB, or anisotropy is greater than 1.
+     */
+    public createCubeTexture(
+        gl: WebGL2RenderingContext,
+        width: number, height: number,
+        data: ICubeTextureDataDescriptor[] | null = null,
+        textureFormat = TextureFormat.RGBA8_UNORM,
+        useMipMaps = false,
+        anisotropy = 1.0,
+        label: string | null = null
+    ): WebGLTexture {
+
+        const name = label ?? "unlabeled";
+        // Checked before any GL object is created.
+        if (width !== height) {
+            throw new Error(`WebGlTextureUtilities.createCubeTexture: '${name}' has size ${width}x${height}; cube map faces must be square.`);
+        }
+        // to generateMipmap needs a color-renderable, filterable format.
+        if (useMipMaps && (data?.length ?? 1) <= 1
+            && textureFormat != TextureFormat.RGBA8_UNORM && textureFormat != TextureFormat.RGBA8_UNORM_SRGB) {
+            throw new Error(`WebGlTextureUtilities.createCubeTexture: '${name}' requests mipmap generation for ${textureFormat}; ` +
+                `WebGL2 can only generate mipmaps here for RGBA8_UNORM and RGBA8_UNORM_SRGB.`);
+        }
+
+        const texture = gl.createTexture();
+
+        if (label != null) {
+            (texture as any).__SPECTOR_Metadata = {
+                name: label,
+            };
+        }
+
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture);
+
+        const internalFormat = WebGlConverter.convertInternalFormat(gl, textureFormat);
+        const format = WebGlConverter.convertToPixelFormat(gl, textureFormat);
+
+        let mipLevels = data?.length ?? 1;
+        // We can generate only if mip levels are not provided.
+        const generateMipMaps = useMipMaps && mipLevels <= 1;
+        if (generateMipMaps) {
+            mipLevels = TextureUtilities.mipLevels(width, height);
+        }
+
+        gl.texStorage2D(gl.TEXTURE_CUBE_MAP, mipLevels, internalFormat, width, height);
+
+        if (data) {
+            for (let i = 0; i < mipLevels; i++) {
+
+                const mipLevelData = data[i];
+                // Each mip is at least 1x1.
+                const levelSize = Math.max(1, width >> i);
+
+                if (mipLevelData) {
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.positiveX);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_X, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.negativeX);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Y, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.positiveY);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.negativeY);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Z, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.positiveZ);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.negativeZ);
+                }
+            }
+        }
+
+        // Generate mipmaps.
+        if (generateMipMaps) {
+            gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
+        }
+
+        // Avoid edge seams from the default REPEAT wrap mode.
+        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        // Set anisotropy.
+        if (anisotropy > 1.0) {
+            throw new Error(`WebGlTextureUtilities.createCubeTexture: anisotropic filtering (anisotropy ${anisotropy}) is not implemented for WebGL2 yet.`);
+            //OpenGLESUtilities.Anisotropy.SetAnisotropy(gl, texture, anisotropy);
+        }
+
+        return texture;
+    }
+
+    /**
+     * Creates a block-compressed cube texture (`TEXTURE_CUBE_MAP`).
+     * Supports the BC (S3TC, BPTC), ETC2 and ASTC formats; the caller checks that the device supports the format.
+     * PVRTC can't be used: WebGL only allows it on `TEXTURE_2D`.
+     * Face size must be square (`width === height`).
+     *
+     * When the base size is a whole number of blocks, storage is allocated with `texStorage2D` and faces are uploaded
+     * with `compressedTexSubImage2D`. Otherwise each face is uploaded with `compressedTexImage2D`.
+     * @param gl The WebGL rendering context.
+     * @param width The width of each face in pixels. Must equal {@link height}.
+     * @param height The height of each face in pixels. Must equal {@link width}.
+     * @param blockSize The block size [width, height] in pixels.
+     * @param data The data per mip level (`data[mipLevel]` with six faces). By default, null (one uninitialized mip level).
+     * @param label The label, used by graphics debuggers and in error messages. By default, null.
+     * @param textureFormat The compressed texture format.
+     * @param anisotropy The level of anisotropic filtering. Values above 1 are not implemented yet and throw. By default, 1.
+     * @returns The created WebGL texture.
+     * @throws Error when the format is not compressed or is PVRTC, `width !== height`, anisotropy is greater than 1,
+     * or WebGL reports an error after the upload.
+     */
+    public createCompressedCubeTexture(
+        gl: WebGL2RenderingContext,
+        width: number, height: number,
+        blockSize: vec2,
+        data: ICubeTextureDataDescriptor[] | null = null,
+        label: string | null = null,
+        textureFormat: TextureFormat,
+        anisotropy = 1.0,
+    ): WebGLTexture {
+
+        const name = label ?? "unlabeled";
+        // Checked before any GL object is created.
+        if (!TextureUtilities.isCompressedTextureFormat(textureFormat)) {
+            throw new Error(`WebGlTextureUtilities.createCompressedCubeTexture: '${name}' has uncompressed format ${textureFormat}; use createCubeTexture instead.`);
+        }
+        if (TextureUtilities.isPvrtcFormat(textureFormat)) {
+            throw new Error(`WebGlTextureUtilities.createCompressedCubeTexture: '${name}' has format ${textureFormat}; ` +
+                `WebGL only supports PVRTC on TEXTURE_2D, not TEXTURE_CUBE_MAP. Use a 2D texture, or a BC, ETC2 or ASTC format for the cube.`);
+        }
+        if (width !== height) {
+            throw new Error(`WebGlTextureUtilities.createCompressedCubeTexture: '${name}' has size ${width}x${height}; cube map faces must be square.`);
+        }
+
+        const mipLevels = data?.length ?? 1;
+        const texture = gl.createTexture();
+
+        if (label != null) {
+            (texture as any).__SPECTOR_Metadata = {
+                name: label,
+            };
+        }
+
+        gl.bindTexture(gl.TEXTURE_CUBE_MAP, texture);
+
+        const internalFormat = WebGlConverter.convertInternalFormat(gl, textureFormat);
+        const useTexStorage = width % blockSize[0] == 0 && height % blockSize[1] == 0;
+
+        if (useTexStorage) {
+            gl.texStorage2D(gl.TEXTURE_CUBE_MAP, mipLevels, internalFormat, width, height);
+        }
+
+        // Texture data might not be aligned to 4. So disable it.
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+
+        if (data && data.length > 0) {
+            let levelSize = width;
+
+            for (let i = 0; i < mipLevels; i++) {
+                const mip = data[i];
+
+                if (mip) {
+                    if (useTexStorage) {
+                        gl.compressedTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X, i, 0, 0, levelSize, levelSize, internalFormat, mip.positiveX);
+                        gl.compressedTexSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_X, i, 0, 0, levelSize, levelSize, internalFormat, mip.negativeX);
+                        gl.compressedTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Y, i, 0, 0, levelSize, levelSize, internalFormat, mip.positiveY);
+                        gl.compressedTexSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, i, 0, 0, levelSize, levelSize, internalFormat, mip.negativeY);
+                        gl.compressedTexSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Z, i, 0, 0, levelSize, levelSize, internalFormat, mip.positiveZ);
+                        gl.compressedTexSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, i, 0, 0, levelSize, levelSize, internalFormat, mip.negativeZ);
+                    } else {
+                        gl.compressedTexImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X, i, internalFormat, levelSize, levelSize, 0, mip.positiveX);
+                        gl.compressedTexImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_X, i, internalFormat, levelSize, levelSize, 0, mip.negativeX);
+                        gl.compressedTexImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Y, i, internalFormat, levelSize, levelSize, 0, mip.positiveY);
+                        gl.compressedTexImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, i, internalFormat, levelSize, levelSize, 0, mip.negativeY);
+                        gl.compressedTexImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Z, i, internalFormat, levelSize, levelSize, 0, mip.positiveZ);
+                        gl.compressedTexImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, i, internalFormat, levelSize, levelSize, 0, mip.negativeZ);
+                    }
+                }
+
+                levelSize = Math.max(1, Math.floor(levelSize / 2));
+            }
+        }
+
+        // Restore to default.
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+
+        // Avoid edge seams from the default REPEAT wrap mode.
+        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+        // Set anisotropy.
+        if (anisotropy > 1.0) {
+            throw new Error(`WebGlTextureUtilities.createCompressedCubeTexture: anisotropic filtering (anisotropy ${anisotropy}) is not implemented for WebGL2 yet.`);
+        }
+
+        const error = gl.getError();
+        if (error != gl.NO_ERROR) {
+            gl.deleteTexture(texture);
+            throw new Error(`WebGlTextureUtilities.createCompressedCubeTexture: WebGL error ${WebGlUtilities.error.errorToStr(error)} while creating '${name}' ` +
+                `(${textureFormat}, ${width}x${height}, ${mipLevels} mip levels).`);
         }
 
         return texture;

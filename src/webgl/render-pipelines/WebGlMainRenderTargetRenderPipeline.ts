@@ -20,6 +20,7 @@ import {
 /**
  * The WebGL main render target pipeline.
  * Encodes linear → sRGB in the blit shader when {@link outputColorSpace} is SRGB (the default framebuffer is never sRGB).
+ * The main render target is then SRGB8_ALPHA8, so sampling it returns linear values.
  */
 export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline implements IMainRenderTargetRenderPipeline {
 
@@ -31,7 +32,7 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
 
     /**
      * The `FragmentDataBuffer` (std140, 16 bytes), offsets in floats:
-     * [0] u_flipY, [1] u_colorConversion, [2] u_gamma, [3] padding.
+     * [0] u_flipY, [1] u_colorConversion, [2] and [3] padding.
      */
     private readonly _fragmentData = new Float32Array(4);
     private _fragmentDataBuffer: WebGlUniformBuffer | null = null;
@@ -49,8 +50,6 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
 
         // The default framebuffer's origin is bottom-left, so the render target is flipped by default.
         this._fragmentData[0] = 1;
-        // Gamma default 2.2.
-        this._fragmentData[2] = 2.2;
     }
 
     /**
@@ -68,7 +67,7 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
     /**
      * The output color space. The default framebuffer is never sRGB, so this pipeline encodes in the shader.
      * - NONE: pass sampled values through.
-     * - SRGB: encode with {@link gamma} (`pow(c, 1 / gamma)`).
+     * - SRGB: encode with the sRGB curve (`linearToSrgb`).
      * Set by the renderer when `renderer.outputColorSpace` changes. By default, `OutputColorSpace.NONE`.
      */
     public get outputColorSpace(): OutputColorSpace {
@@ -78,17 +77,6 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
     public set outputColorSpace(value: OutputColorSpace) {
         this._outputColorSpace = value;
         this._fragmentData[1] = value == OutputColorSpace.SRGB ? 1 : 0;
-    }
-
-    /**
-     * The gamma used when {@link outputColorSpace} is SRGB. By default, 2.2.
-     */
-    public get gamma(): number {
-        return this._fragmentData[2];
-    }
-
-    public set gamma(value: number) {
-        this._fragmentData[2] = value;
     }
 
     /** @inheritDoc */

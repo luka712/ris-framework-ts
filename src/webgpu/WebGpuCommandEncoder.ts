@@ -2,6 +2,7 @@ import type { IDisposable } from "../api/_export.ts";
 import type { IGpuCommandEncoder, ITextureCopyRegion } from "../api/gpu/IGpuCommandEncoder.ts";
 import type { WebGpuTexture2D } from "./texture/WebGpuTexture2D.ts";
 import type { WebGpuTexture2DArray } from "./texture/WebGpuTexture2DArray.ts";
+import type { WebGpuCubeTexture } from "./texture/WebGpuCubeTexture.ts";
 import type { WebGpuGraphicsDevice } from "./WebGpuGraphicsDevice.ts";
 
 /**
@@ -49,12 +50,12 @@ export class WebGpuCommandEncoder implements IGpuCommandEncoder {
 
         this.gpuCommandEncoder!.copyTextureToTexture(
             {
-                texture: (source.texture as WebGpuTexture2D | WebGpuTexture2DArray).gpuTexture,
+                texture: (source.texture as WebGpuTexture2D | WebGpuTexture2DArray | WebGpuCubeTexture).gpuTexture,
                 mipLevel: sourceMipLevel,
                 origin: { x: 0, y: 0, z: source.arrayLayer ?? 0 }
             },
             {
-                texture: (destination.texture as WebGpuTexture2D | WebGpuTexture2DArray).gpuTexture,
+                texture: (destination.texture as WebGpuTexture2D | WebGpuTexture2DArray | WebGpuCubeTexture).gpuTexture,
                 mipLevel: destinationMipLevel,
                 origin: { x: 0, y: 0, z: destination.arrayLayer ?? 0 }
             },

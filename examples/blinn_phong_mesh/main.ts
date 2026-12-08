@@ -1,9 +1,12 @@
 import {runWithBackendSwitcher} from "../shared/backendSwitcher.ts";
 import {
     Color,
+    AmbientLightNode,
+    CameraNode3D,
     Framework,
-    DirectionalLight,
-    PointLight,
+    DirectionalLightNode,
+    MeshNode,
+    PointLightNode,
     Scene,
     type GameTime,
     type IFramework,
@@ -25,32 +28,50 @@ runWithBackendSwitcher("#game-canvas", ({canvas, backend, isCurrent}) => {
     let camera: PerspectiveCamera | undefined;
     let scene: Scene | undefined;
     let cube: IRenderableMesh | undefined;
+    let ambientNode: AmbientLightNode | undefined;
+    const pointLightNodes: PointLightNode[] = [];
     let angle = 0;
     /** Radians per second, so the speed does not depend on the frame rate. */
     const rotationSpeed = 0.6;
 
     framework.addOnLoadContentListener(async () => {
         try {
-            // The scene holds the meshes and the lights; lights are plain data classes with auto-assigned ids.
+            // The scene is a tree of nodes; camera, lights and meshes are wrapped in nodes.
             scene = new Scene(framework);
-            // Passing the scene makes the camera the scene's camera; the scene gives it to the materials of its meshes.
+            // The scene gives the camera of the last active CameraNode3D to the materials of its meshes.
             camera = framework.cameraFactory.createPerspectiveCamera({
                 aspectRatio: canvas.width / canvas.height,
                 position: [0, 0, 3],
-            }, scene);
-            scene.activeAmbientLight.color = new Color(0.4, 0.4, 0.4);
+            });
+            scene.add(new CameraNode3D(camera));
+            // Light nodes create their light through framework.lightsFactory; their properties forward to it.
+            ambientNode = new AmbientLightNode(framework);
+            ambientNode.color = new Color(0.4, 0.4, 0.4);
+            scene.add(ambientNode);
 
             // The camera sits at world z = 3 looking at the origin, so this light shines from behind it onto the visible faces.
-            new DirectionalLight({name: "sun", color: new Color(1, 1, 1), intensity: 0.8, direction: [-0.4, -0.6, 1]}, scene);
+            const sun = new DirectionalLightNode(framework);
+            sun.name = "sun";
+            sun.intensity = 0.8;
+            sun.setDirection([-0.4, -0.6, 1]);
+            scene.add(sun);
             // Two coloured point lights orbiting the cube; positions are updated every frame.
-            new PointLight({name: "warm", color: new Color(1.0, 0.5, 0.2), intensity: 1.2, linear: 0.35, quadratic: 0.44}, scene);
-            new PointLight({name: "cool", color: new Color(0.2, 0.5, 1.0), intensity: 1.2, linear: 0.35, quadratic: 0.44}, scene);
+            for (const [name, color] of [["warm", new Color(1.0, 0.5, 0.2)], ["cool", new Color(0.2, 0.5, 1.0)]] as const) {
+                const node = new PointLightNode(framework);
+                node.name = name;
+                node.color = color;
+                node.intensity = 1.2;
+                node.linear = 0.35;
+                node.quadratic = 0.44;
+                pointLightNodes.push(node);
+                scene.add(node);
+            }
 
             // One submesh per usemtl range with Blinn-Phong materials from the .mtl (Kd, Ka falling back to Kd, Ks, Ns),
             // Each material owns its lights buffer; scene.update() hands it the scene's ambient light and light lists.
             // Same as framework.objLoader.loadAsync(cubeUrl, {projectionViewBuffer, cameraPositionBuffer}).
             cube = await framework.content.loadBlinnPhongMeshAsync(cubeUrl, camera);
-            scene.add(cube);
+            scene.add(new MeshNode(cube));
             status.textContent = `Loaded cube.obj: ${cube.subMeshes.length} submeshes, Blinn-Phong materials, ambient light.`;
         } catch (error) {
             if (!isCurrent()) {
@@ -64,18 +85,18 @@ runWithBackendSwitcher("#game-canvas", ({canvas, backend, isCurrent}) => {
     const orbitSpeed = 1.2; // radians per second
 
     framework.addOnUpdateListener((time: GameTime) => {
-        if (camera == null || cube == null || scene == null) {
+        if (camera == null || cube == null || scene == null || ambientNode == null) {
             return;
         }
 
-        // Slowly pulse the ambient light so scene.update() has something to upload.
-        scene.activeAmbientLight.intensity = 0.75 + 0.5 * Math.sin(time.elapsedTimeSec);
+        // Slowly pulse the ambient light, so scene.update() has something to upload.
+        ambientNode.intensity = 0.75 + 0.5 * Math.sin(time.elapsedTimeSec);
 
         // Orbit the point lights around the cube (radius 1.6), opposite each other, tilted on y.
         orbitAngle += orbitSpeed * time.deltaTimeSec;
-        scene.pointLights.forEach((light, i) => {
+        pointLightNodes.forEach((node, i) => {
             const a = orbitAngle + i * Math.PI;
-            light.setPosition([1.6 * Math.cos(a), 0.6 * Math.sin(a * 2), 1.6 * Math.sin(a)]);
+            node.setPosition([1.6 * Math.cos(a), 0.6 * Math.sin(a * 2), 1.6 * Math.sin(a)]);
         });
         scene.update(time);
 

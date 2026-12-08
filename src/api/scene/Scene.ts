@@ -3,336 +3,210 @@ import {DirectionalLight} from "../lights/DirectionalLight.ts";
 import {PointLight} from "../lights/PointLight.ts";
 import type {IDisposable} from "../core/IDisposable.ts";
 import type {IFramework} from "../IFramework.ts";
-import type {IRenderableMesh} from "../meshes/IRenderableMesh.ts";
-import {SceneMesh} from "./SceneMesh.ts";
-import {isLightsMaterial} from "../material/ILightsMaterial.ts";
-import type {GameTime} from "../time/GameTime.ts";
 import type {ICamera} from "../camera/ICamera.ts";
-import type {ISceneObject} from "./ISceneObject.ts";
-import {TransformNode} from "./node/TransformNode.ts";
-
-/** Anything a scene can hold: a mesh, a scene object, a light (ambient, directional, point) or a camera. */
-export type SceneItem = IRenderableMesh | SceneMesh | ISceneObject | AmbientLight | DirectionalLight | PointLight | ICamera;
+import type {GameTime} from "../time/GameTime.ts";
+import {isLightsMaterial} from "../material/ILightsMaterial.ts";
+import {ForwardBlinnPhongMaterial} from "../material/ForwardBlinnPhongMaterial.ts";
+import {Node} from "./node/Node.ts";
+import {CameraNode3D} from "./node/CameraNode3D.ts";
+import {AmbientLightNode} from "./node/AmbientLightNode.ts";
+import {DirectionalLightNode} from "./node/DirectionalLightNode.ts";
+import {MeshNode} from "./node/MeshNode.ts";
+import {PointLightNode} from "./node/PointLightNode.ts";
+import {SkyboxNode} from "./node/SkyboxNode.ts";
 
 /**
- * The scene. Lights and cameras given a scene in their constructor add themselves through {@link add};
- * meshes are added with `scene.add(mesh)` (wrapped in a {@link SceneMesh}, which owns the mesh's materials).
- * {@link update} gives every lights material the scene's active ambient light and light lists (the same arrays, not copies);
- * each material uploads its own lights buffer. Call {@link update} once per frame and {@link render} in the render listener.
+ * The scene: a tree of nodes under {@link root}. See `scene/README.md` for how it is assembled.
+ * Call {@link update} once per frame and {@link render} in the render listener.
+ * @public
  */
 export class Scene implements IDisposable {
 
-    private readonly _sceneMeshes: SceneMesh[] = [];
-    private readonly _nodes: ISceneObject[] = [];
+    private readonly _defaultAmbientLight: AmbientLight;
+    private _ambientLight: AmbientLight;
+    private _camera?: ICamera;
     private readonly _directionalLights: DirectionalLight[] = [];
     private readonly _pointLights: PointLight[] = [];
-
-    /** The directional light slots (matches the Blinn-Phong material). */
-    public static readonly MAX_DIRECTIONAL_LIGHTS = 3;
-
-    /** The point light slots (matches the Blinn-Phong material). */
-    public static readonly MAX_POINT_LIGHTS = 5;
-    private _activeAmbientLight: AmbientLight;
+    private readonly _meshes: MeshNode[] = [];
+    private readonly _skyboxes: SkyboxNode[] = [];
     private _disposed = false;
-    private _activeCamera?: ICamera;
 
-    /**
-     * The camera the scene renders with; undefined until one is set or added.
-     * Setting it assigns it to the materials of every mesh (and submesh) whose camera differs;
-     * {@link update} also assigns it to meshes and submeshes added later.
-     */
-    public get camera(): ICamera | undefined {
-        return this._activeCamera;
-    }
-
-    public set camera(value: ICamera | undefined) {
-        this._activeCamera = value;
-        if (!value) {
-            return;
-        }
-        for (const sceneMesh of this._sceneMeshes) {
-            Scene._assignCamera(sceneMesh, value);
-        }
-    }
-
-    /** The ambient lights registered with this scene. */
-    public readonly ambientLights: AmbientLight[] = [];
+    /** The root node. Every node in the scene is a descendant of it. */
+    public readonly root = new Node();
 
     /**
      * The constructor.
-     * @param framework The framework.
+     * @param framework The framework. Its lights factory creates the ambient light used when no ambient `AmbientLightNode` is active.
+     * @ai-generated
      */
     public constructor(framework: IFramework) {
-
-        // Assigned through add() by the ambient light constructor; set here for the type checker.
-        this._activeAmbientLight = framework.lightsFactory.createAmbientLight(undefined, this);
+        this._defaultAmbientLight = framework.lightsFactory.createAmbientLight();
+        this._ambientLight = this._defaultAmbientLight;
     }
 
-    /** The scene meshes, in the order they were added. */
-    public get sceneMeshes(): readonly SceneMesh[] {
-        return this._sceneMeshes;
+    /** The camera of the last active `CameraNode3D`, as of the last {@link update}. */
+    public get camera(): ICamera | undefined {
+        return this._camera;
     }
 
-    /** The scene objects (anything with a transform, including root meshes), in the order they were added. */
-    public get nodes(): readonly ISceneObject[] {
-        return this._nodes;
+    /** The ambient light in use, as of the last {@link update}. */
+    public get ambientLight(): AmbientLight {
+        return this._ambientLight;
     }
 
-    /** The root meshes in this scene, in the order they were added. */
-    public get meshes(): readonly IRenderableMesh[] {
-        return this._sceneMeshes.map(s => s.mesh);
-    }
-
-    /** The directional lights in this scene. */
+    /** The active directional lights, as of the last {@link update}. */
     public get directionalLights(): readonly DirectionalLight[] {
         return this._directionalLights;
     }
 
-    /** The point lights in this scene. */
+    /** The active point lights, as of the last {@link update}. */
     public get pointLights(): readonly PointLight[] {
         return this._pointLights;
     }
 
-    /**
-     * Gets the active ambient light.
-     */
-    public get activeAmbientLight(): AmbientLight {
-        return this._activeAmbientLight;
+    /** The active mesh nodes, as of the last {@link update}. */
+    public get meshes(): readonly MeshNode[] {
+        return this._meshes;
     }
 
-    /** Sets the active ambient light; it is added to {@link ambientLights} if needed. */
-    public set activeAmbientLight(value: AmbientLight) {
-        this._addAmbientLight(value);
-        this._activeAmbientLight = value;
+    /** The active skybox nodes, as of the last {@link update}. */
+    public get skyboxes(): readonly SkyboxNode[] {
+        return this._skyboxes;
     }
 
     /**
-     * Adds a mesh, a light or a camera. Adding an item that is already in the scene does nothing.
-     * - Renderable mesh or {@link SceneMesh}: drawn by {@link render}; its materials get the scene camera and lights.
-     *   A mesh is wrapped in a `SceneMesh`, so {@link dispose} also disposes its materials.
-     *   The mesh is also added to {@link nodes}.
-     * - {@link ISceneObject} (anything with a `transform`): added to {@link nodes}; {@link update} updates its transform.
-     * - Lights are also added to {@link nodes} (they are scene objects).
- * - Ambient light: added to {@link ambientLights} (use {@link activeAmbientLight} to make it the lit one).
-     * - Directional / point light: added to {@link directionalLights} / {@link pointLights}.
-     * - Camera: becomes the scene {@link camera} and is added to {@link nodes} (cameras are scene objects).
-     *   Checked before the generic scene object case.
-     * Constructors given a scene (lights, the perspective camera) call this themselves.
-     * @param item The item to add.
-     * @throws Error when all slots for a light kind are in use (3 directional, 5 point), or for an unsupported item.
+     * Adds a node under {@link root}.
+     * @param node The node.
+     * @ai-generated
      */
-    public add(item: SceneItem): void {
-        if (item instanceof AmbientLight) {
-            this._addAmbientLight(item);
-            this._addNode(item);
-        } else if (item instanceof DirectionalLight || item instanceof PointLight) {
-            this._addLight(item);
-            this._addNode(item);
-        } else if (Scene._isCamera(item)) {
-            this.camera = item;
-            if (Scene._isSceneObject(item)) {
-                this._addNode(item);
-            }
-        } else if (item instanceof SceneMesh || Scene._isMesh(item)) {
-            const mesh = item instanceof SceneMesh ? item.mesh : item;
-            if (!this._sceneMeshes.some(s => s.mesh === mesh)) {
-                const sceneMesh = item instanceof SceneMesh ? item : new SceneMesh(item);
-                this._sceneMeshes.push(sceneMesh);
-                this._bind(sceneMesh);
-            }
-            this._addNode(mesh);
-        } else if (Scene._isSceneObject(item)) {
-            this._addNode(item);
-        } else {
-            throw new Error("Scene.add: expected a mesh, a scene object, an AmbientLight, DirectionalLight, PointLight or a camera.");
-        }
+    public add(node: Node): void {
+        this.root.addChild(node);
     }
 
     /**
-     * Removes a mesh (or scene mesh), a light or a camera. The mesh and its materials are not disposed.
-     * Removing the active camera clears {@link camera}.
-     * @param item The item to remove.
-     * @returns True when the item was in the scene.
-     * @throws Error when removing the active ambient light (set another {@link activeAmbientLight} first), or for an unsupported item.
+     * Removes a node from {@link root}. The node is not disposed.
+     * @param node The node.
+     * @returns True when it was a child of the root.
+     * @ai-generated
      */
-    public remove(item: SceneItem): boolean {
-        if (item instanceof AmbientLight) {
-            if (item === this._activeAmbientLight) {
-                throw new Error("Scene.remove: cannot remove the active ambient light; set scene.activeAmbientLight to another light first.");
-            }
-            Scene._removeFrom(this._nodes, item);
-            return Scene._removeFrom(this.ambientLights, item);
-        }
-        if (item instanceof DirectionalLight || item instanceof PointLight) {
-            Scene._removeFrom(this._nodes, item);
-            return item instanceof DirectionalLight
-                ? Scene._removeFrom(this._directionalLights, item)
-                : Scene._removeFrom(this._pointLights, item);
-        }
-        if (Scene._isCamera(item)) {
-            const wasNode = Scene._removeFrom(this._nodes, item);
-            if (item !== this._activeCamera) {
-                return wasNode;
-            }
-            this._activeCamera = undefined;
-            return true;
-        }
-        if (item instanceof SceneMesh || Scene._isMesh(item)) {
-            const mesh = item instanceof SceneMesh ? item.mesh : item;
-            const index = this._sceneMeshes.findIndex(s => s.mesh === mesh);
-            Scene._removeFrom(this._nodes, mesh);
-            if (index < 0) {
-                return false;
-            }
-            this._sceneMeshes.splice(index, 1);
-            return true;
-        }
-        if (Scene._isSceneObject(item)) {
-            return Scene._removeFrom(this._nodes, item);
-        }
-        throw new Error("Scene.remove: expected a mesh, a scene object, an AmbientLight, DirectionalLight, PointLight or a camera.");
+    public remove(node: Node): boolean {
+        return this.root.removeChild(node);
     }
 
     /**
-     * Adds a directional or point light.
-     * @deprecated Use {@link add}.
-     * @throws Error when all slots for that kind are in use (3 directional, 5 point).
+     * Walks the active nodes in hierarchy order, picks the camera, lights, meshes and skyboxes,
+     * and gives the camera and lights to the materials.
+     * @param time The game time, passed to every active node's `update`.
+     * @throws Error when more directional or point lights are active than the Blinn-Phong material has slots for,
+     * or when the camera is not initialized.
+     * @ai-generated
      */
-    public addLight(light: DirectionalLight | PointLight): void {
-        this.add(light);
+    public update(time: GameTime): void {
+        this._collectAll(time);
+
+        if (this._directionalLights.length > ForwardBlinnPhongMaterial.MAX_DIRECTIONAL_LIGHTS) {
+            throw new Error(`Scene.update: ${this._directionalLights.length} directional lights are active; at most ${ForwardBlinnPhongMaterial.MAX_DIRECTIONAL_LIGHTS} are supported.`);
+        }
+        if (this._pointLights.length > ForwardBlinnPhongMaterial.MAX_POINT_LIGHTS) {
+            throw new Error(`Scene.update: ${this._pointLights.length} point lights are active; at most ${ForwardBlinnPhongMaterial.MAX_POINT_LIGHTS} are supported.`);
+        }
+        const camera = this._camera;
+        if (camera && (!camera.projectionViewBuffer || !camera.positionBuffer)) {
+            throw new Error("Scene.update: the active camera is not initialized; call camera.initialize() (camera factories do).");
+        }
+
+        for (const mesh of this._meshes) {
+            for (const material of mesh.materials) {
+                // The setters rebind buffers, so only assign on change.
+                if (camera && material.camera !== camera) {
+                    material.camera = camera;
+                }
+                if (isLightsMaterial(material)) {
+                    if (material.ambientLight !== this._ambientLight) {
+                        material.ambientLight = this._ambientLight;
+                    }
+                    if (material.directionalLights !== this._directionalLights) {
+                        material.directionalLights = this._directionalLights;
+                    }
+                    if (material.pointLights !== this._pointLights) {
+                        material.pointLights = this._pointLights;
+                    }
+                }
+            }
+        }
+        if (camera) {
+            for (const skybox of this._skyboxes) {
+                skybox.material.camera = camera;
+            }
+        }
     }
 
-    /**
-     * Removes a directional or point light.
-     * @deprecated Use {@link remove}.
-     * @returns True when the light was in the scene.
-     */
-    public removeLight(light: DirectionalLight | PointLight): boolean {
-        return this.remove(light);
+    /** Clears the collected items and collects them again from {@link root}. */
+    private _collectAll(time: GameTime): void {
+        this._camera = undefined;
+        this._ambientLight = this._defaultAmbientLight;
+        this._directionalLights.length = 0;
+        this._pointLights.length = 0;
+        this._meshes.length = 0;
+        this._skyboxes.length = 0;
+        this._collect(this.root, time);
     }
 
-    private _addLight(light: DirectionalLight | PointLight): void {
-        const [list, max, kind] = light instanceof DirectionalLight
-            ? [this._directionalLights as (DirectionalLight | PointLight)[], Scene.MAX_DIRECTIONAL_LIGHTS, "directional"]
-            : [this._pointLights as (DirectionalLight | PointLight)[], Scene.MAX_POINT_LIGHTS, "point"];
-        if (list.includes(light)) {
+    /** Pre-order walk; an inactive node is skipped with its subtree. Each active node is updated first. */
+    private _collect(node: Node, time: GameTime): void {
+        if (!node.active) {
             return;
         }
-        if (list.length >= max) {
-            throw new Error(`Scene: cannot add ${kind} light ${light.id}; all ${max} ${kind} light slots are in use.`);
+        node.update(time);
+        if (node instanceof CameraNode3D) {
+            this._camera = node.camera;
+        } else if (node instanceof SkyboxNode) {
+            this._skyboxes.push(node);
+        } else if (node instanceof MeshNode) {
+            this._meshes.push(node);
+        } else if (node instanceof AmbientLightNode) {
+            this._ambientLight = node.light;
+        } else if (node instanceof DirectionalLightNode) {
+            this._directionalLights.push(node.light);
+        } else if (node instanceof PointLightNode) {
+            this._pointLights.push(node.light);
         }
-        list.push(light);
-    }
-
-    private _addAmbientLight(ambientLight: AmbientLight): void {
-        if (!this.ambientLights.includes(ambientLight)) {
-            this.ambientLights.push(ambientLight);
-        }
-    }
-
-    private static _removeFrom<T>(list: T[], item: T): boolean {
-        const index = list.indexOf(item);
-        if (index < 0) {
-            return false;
-        }
-        list.splice(index, 1);
-        return true;
-    }
-
-    /** Cameras have the camera buffers and updateBuffers(); meshes and lights do not. */
-    private static _isCamera(item: unknown): item is ICamera {
-        const camera = item as Partial<ICamera> | null;
-        return typeof camera === "object" && camera !== null
-            && "projectionViewBuffer" in camera && "viewMatrix" in camera && typeof camera.updateBuffers === "function";
-    }
-
-    /** Scene objects have a TransformNode as transform. */
-    private static _isSceneObject(item: unknown): item is ISceneObject {
-        return typeof item === "object" && item !== null && (item as Partial<ISceneObject>).transform instanceof TransformNode;
-    }
-
-    private _addNode(node: ISceneObject): void {
-        if (!this._nodes.includes(node)) {
-            this._nodes.push(node);
-        }
-    }
-
-    /** Renderable meshes have render() and sub meshes. */
-    private static _isMesh(item: unknown): item is IRenderableMesh {
-        const mesh = item as Partial<IRenderableMesh> | null;
-        return typeof mesh === "object" && mesh !== null && typeof mesh.render === "function" && "subMeshes" in mesh;
-    }
-
-    /**
-     * Updates the scene: updates the transforms of {@link nodes}, assigns {@link camera}, the active ambient light and the light lists to the mesh materials.
-     * Each lights material uploads its lights buffer when drawn, only if the lights changed.
-     * @param _time The game time.
-     * @public
-     */
-    update(_time: GameTime): void {
-        for (const node of this._nodes) {
-            node.transform.update(_time);
-        }
-        for (const sceneMesh of this._sceneMeshes) {
-            this._bind(sceneMesh);
-        }
-    }
-
-    /** Assigns the camera (when set) and the lights to the scene mesh's materials. */
-    private _bind(sceneMesh: SceneMesh): void {
-        if (this._activeCamera) {
-            Scene._assignCamera(sceneMesh, this._activeCamera);
-        }
-        for (const material of sceneMesh.materials) {
-            if (isLightsMaterial(material)) {
-                if (material.ambientLight !== this._activeAmbientLight) {
-                    material.ambientLight = this._activeAmbientLight;
-                }
-                if (material.directionalLights !== this._directionalLights) {
-                    material.directionalLights = this._directionalLights;
-                }
-                if (material.pointLights !== this._pointLights) {
-                    material.pointLights = this._pointLights;
-                }
-            }
-        }
-    }
-
-    private static _assignCamera(sceneMesh: SceneMesh, camera: ICamera): void {
-        // A camera that is not initialized yet (e.g. added from its constructor) has no buffers;
-        // it is assigned by the next update() once initialize() created them.
-        if (!camera.projectionViewBuffer || !camera.positionBuffer) {
-            return;
-        }
-        for (const material of sceneMesh.materials) {
-            // The setter rebinds buffers, so skip when unchanged.
-            if (material.camera !== camera) {
-                material.camera = camera;
-            }
+        for (const child of node.children) {
+            this._collect(child, time);
         }
     }
 
     /**
-     * Renders the meshes.
+     * Draws the active skyboxes, then the active meshes, as collected by the last {@link update}.
+     * @ai-generated
      */
-    render(): void {
-
-        for (const sceneMesh of this._sceneMeshes) {
-            sceneMesh.render();
+    public render(): void {
+        for (const skybox of this._skyboxes) {
+            skybox.render();
         }
-
+        for (const mesh of this._meshes) {
+            mesh.render();
+        }
     }
 
-    /** Disposes the scene meshes still in the scene: their meshes and materials. Calling it twice does nothing. */
+    /**
+     * Disposes every mesh and skybox node in the tree, active or not. Cameras and lights are not disposed.
+     * Calling it twice does nothing.
+     * @ai-generated
+     */
     public dispose(): void {
         if (this._disposed) {
             return;
         }
         this._disposed = true;
-        for (const sceneMesh of this._sceneMeshes) {
-            sceneMesh.dispose();
-        }
-        this._sceneMeshes.length = 0;
-        this._nodes.length = 0;
+        const visit = (node: Node) => {
+            if (node instanceof MeshNode || node instanceof SkyboxNode) {
+                node.dispose();
+            }
+            node.children.forEach(visit);
+        };
+        visit(this.root);
+        this._meshes.length = 0;
+        this._skyboxes.length = 0;
     }
 }

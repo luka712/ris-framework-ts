@@ -3,8 +3,10 @@ import {InspectTextureArrayMaterial} from "./InspectTextureArrayMaterial.ts";
 import type {SpriteMaterial, SpriteMaterialDescriptor} from "./SpriteMaterial.ts";
 import {UnlitMaterial} from "./UnlitMaterial.ts";
 import {UnlitTextureArrayMaterial} from "./UnlitTextureArrayMaterial.ts";
+import {UnlitCubeMaterial} from "./UnlitCubeMaterial.ts";
 import type {IUnlitMaterialDescriptor} from "./IUnlitMaterialDescriptor.ts";
 import type {ForwardBlinnPhongMaterial, ForwardBlinnPhongMaterialDescriptor} from "./ForwardBlinnPhongMaterial.ts";
+import type {SkyboxMaterial, SkyboxMaterialDescriptor} from "./SkyboxMaterial.ts";
 
 /**
  * The material factory.
@@ -39,6 +41,14 @@ export interface IMaterialFactory {
     createUnlitTextureArrayMaterial(descriptor?: IUnlitMaterialDescriptor): UnlitTextureArrayMaterial;
 
     /**
+     * Creates an unlit material that samples a cube texture. Works on WebGL2 and WebGPU.
+     * @param descriptor The optional descriptor (camera, primitive state). By default, no camera and the default primitive state.
+     * @returns The unlit cube material.
+     * @ai-generated
+     */
+    createUnlitCubeMaterial(descriptor?: IUnlitMaterialDescriptor): UnlitCubeMaterial;
+
+    /**
      * Creates a sprite material.
      * @param descriptor The sprite material descriptor with projection view buffer, texture and sampler.
      * @returns The Sprite Material.
@@ -52,4 +62,11 @@ export interface IMaterialFactory {
      * @returns The Forward Blinn-Phong Material.
      */
     createForwardBlinnPhongMaterial(descriptor: ForwardBlinnPhongMaterialDescriptor): ForwardBlinnPhongMaterial;
+
+    /**
+     * Creates a skybox material.
+     * @param descriptor The skybox material descriptor with projection view buffer, texture and sampler.
+     * @returns The Skybox Material.
+     */
+    createSkyboxMaterial(descriptor?: SkyboxMaterialDescriptor): SkyboxMaterial;
 }

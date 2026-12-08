@@ -1,9 +1,10 @@
-import type {ITexture2D, ITexture2DArray, ITextureDescriptor} from "../../api";
+import type {ICubeTexture, ITexture2D, ITexture2DArray, ITextureDescriptor} from "../../api";
 import {State} from "../../api";
 import type {IDisposable} from "../../api/core/IDisposable.ts";
 import {ATextureFactory} from "../../api/gpu/texture/ATextureFactory.ts";
 import {WebGlTexture2D} from "./WebGlTexture2D.ts";
 import {WebGlTexture2DArray} from "./WebGlTexture2DArray.ts";
+import {WebGlCubeTexture} from "./WebGlCubeTexture.ts";
 
 /**
  * A WebGL texture factory.
@@ -14,6 +15,7 @@ export class WebGlTextureFactory extends ATextureFactory implements IDisposable 
 
     private _defaultTexture2D: WebGlTexture2D | null = null;
     private _defaultTexture2DArray: WebGlTexture2DArray | null = null;
+    private _defaultCubeTexture: WebGlCubeTexture | null = null;
     private _disposed = false;
 
     /** @inheritDoc */
@@ -26,6 +28,13 @@ export class WebGlTextureFactory extends ATextureFactory implements IDisposable 
     /** @inheritDoc */
     protected _createAndInitializeTexture2DArray(descriptor: ITextureDescriptor): ITexture2DArray {
         const tex = new WebGlTexture2DArray(this._framework, descriptor);
+        tex.initialize();
+        return tex;
+    }
+
+    /** @inheritDoc */
+    protected _createAndInitializeCubeTexture(descriptor: ITextureDescriptor): ICubeTexture {
+        const tex = new WebGlCubeTexture(this._framework, descriptor);
         tex.initialize();
         return tex;
     }
@@ -72,7 +81,36 @@ export class WebGlTextureFactory extends ATextureFactory implements IDisposable 
         return this._defaultTexture2DArray;
     }
 
-    /** Disposes the default texture and texture array. Calling it twice does nothing. */
+    /**
+     * Returns the 1x1 white cube texture, creating it on first use (or again if someone disposed it).
+     * Pipelines bind it when no cube texture is set.
+     * @returns The default cube texture, owned by this factory.
+     * @throws Error when the factory is disposed.
+     */
+    public getOrCreateDefaultCubeTexture(): WebGlCubeTexture {
+        this._throwIfDisposed("getOrCreateDefaultCubeTexture");
+        if (!this._defaultCubeTexture || this._defaultCubeTexture.state === State.DISPOSED) {
+            const white = new Uint8Array([255, 255, 255, 255]);
+            this._defaultCubeTexture = new WebGlCubeTexture(this._framework, {
+                width: 1,
+                height: 1,
+                dataCube: [{
+                    positiveX: white,
+                    negativeX: white,
+                    positiveY: white,
+                    negativeY: white,
+                    positiveZ: white,
+                    negativeZ: white,
+                }],
+                textureFormat: this._framework.renderer.preferredTextureFormat,
+                label: "RisDefaultFilledCubeTexture",
+            });
+            this._defaultCubeTexture.initialize();
+        }
+        return this._defaultCubeTexture;
+    }
+
+    /** Disposes the default textures. Calling it twice does nothing. */
     public dispose(): void {
         if (this._disposed) {
             return;
@@ -82,6 +120,8 @@ export class WebGlTextureFactory extends ATextureFactory implements IDisposable 
         this._defaultTexture2D = null;
         this._defaultTexture2DArray?.dispose();
         this._defaultTexture2DArray = null;
+        this._defaultCubeTexture?.dispose();
+        this._defaultCubeTexture = null;
     }
 
     private _throwIfDisposed(method: string): void {
