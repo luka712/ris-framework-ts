@@ -6,28 +6,24 @@ An unreleased version is dated `{{YYYY-MM-DD}}`; the publish pipeline fills in t
 
 ## [0.5.0] - {{YYYY-MM-DD}}
 
-Compared with 0.4.0.
-
 ### Breaking changes
 
-- The scene is a node tree under `scene.root`; `scene.add` and `scene.remove` take a `Node`. `ISceneObject`, `SceneMesh`, `TransformNode`, `scene.nodes`, `scene.sceneMeshes`, the `scene.camera` setter, `scene.addLight`/`removeLight` and `scene.activeAmbientLight` are removed. Use `MeshNode`, `CameraNode3D`, `SkyboxNode` and the light nodes.
-- `PointLight` and `DirectionalLight` have no transform. They have plain `position` and `direction`; `setPosition`/`getPosition` and `setDirection`/`getDirection` are removed.
-- The lights factory interface `AmbientLightFactory` is now `LightsFactory`.
+- The scene is now a node tree under `scene.root`. `ISceneObject`, `SceneMesh` and `TransformNode` are removed; use `MeshNode`, `CameraNode3D`, `SkyboxNode` and the light nodes.
+- `PointLight` and `DirectionalLight` have plain `position` and `direction` instead of a transform.
+- `AmbientLightFactory` is now `LightsFactory`.
 
 ### Added
 
-- Cube textures (`ICubeTexture`) on WebGL and WebGPU, with `textureFactory.createCubeTexture`, `createCubeTextureFromKtx2` and `createCubeTextureFacesFromKtx2`.
-- `content.loadCubeTextureAsync` (six face images), `loadCubeTextureKtx2Async` and `loadCubeTextureFacesKtx2Async`.
-- Skybox material, skybox pipelines and `SkyboxNode` on WebGL and WebGPU, and the skybox example.
-- Scene nodes: `Node`, `Node2D`, `Node3D`, `CameraNode3D`, `MeshNode`, `SkyboxNode`, and `AmbientLightNode`, `DirectionalLightNode` and `PointLightNode`.
-- `LightsFactory.createDirectionalLight` and `createPointLight`.
-- `geometryBuilder.cubeGeometry` and `sphereGeometry`.
-- Unlit cube material: `materialFactory.createUnlitCubeMaterial`, sampling a cube texture with the object-space position, and the `unlit_cube` example.
+- Cube textures on WebGL and WebGPU, including loading from KTX2.
+- Skybox material and `SkyboxNode`.
+- Scene and light nodes.
+- `cubeGeometry` and `sphereGeometry`.
+- Unlit cube material.
 
 ### Changed
 
-- When `outputColorSpace` is `SRGB`, the main render target is `RGBA8_UNORM_SRGB`. Changing `outputColorSpace` recreates it at the end of the next frame. The unused gamma uniform and `linearToGamma` are removed. See [`guides/color-output.md`](guides/color-output.md).
-- Updated `ris-ktx2` from 0.3.0 to 0.4.0.
+- The main render target is sRGB when `outputColorSpace` is `SRGB`; gamma is removed. See [`guides/color-output.md`](guides/color-output.md).
+- Updated `ris-ktx2` to 0.4.0.
 
 ## [0.4.0] - 2026-11-22
 
