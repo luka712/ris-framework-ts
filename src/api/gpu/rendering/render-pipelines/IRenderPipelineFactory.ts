@@ -9,6 +9,7 @@ import type { IPrimitiveState } from "../primitive/IPrimitiveState.ts";
 import type { IForwardBlinnPhongRenderPipeline } from "./IForwardBlinnPhongRenderPipeline.ts";
 import type {IInspectTextureArrayRenderPipeline} from "./inspect/IInspectTextureArrayRenderPipeline.ts";
 import type {IUnlitTextureArrayRenderPipeline} from "./IUnlitTextureArrayRenderPipeline.ts";
+import type {IUnlitCubeRenderPipeline} from "./IUnlitCubeRenderPipeline.ts";
 
 /** The descriptor for the forward Blinn-Phong render pipeline. */
 export interface ForwardBlinnPhongRenderPipelineDescriptor {
@@ -114,6 +115,22 @@ export interface IRenderPipelineFactory {
                                           materialBuffer: IUniformBuffer,
                                           primitiveState?: IPrimitiveState
                                           ): IUnlitTextureArrayRenderPipeline;
+
+    /**
+     * Creates the unlit cube render pipeline. Works on WebGL2 and WebGPU.
+     * @param projectionViewBuffer - The projection view buffer (std140 `mat4`).
+     * @param modelBuffer - The model buffer (std140 `mat4`). Required.
+     * @param materialBuffer - The material buffer: std140 `vec4` diffuse colour.
+     * @param primitiveState - The primitive state. By default, the graphics device's default primitive state.
+     * @returns The initialized unlit cube render pipeline.
+     * @throws Error when `modelBuffer` is missing.
+     * @ai-generated
+     */
+    createUnlitCubeRenderPipeline(projectionViewBuffer: IUniformBuffer,
+                                  modelBuffer: IUniformBuffer,
+                                  materialBuffer: IUniformBuffer,
+                                  primitiveState?: IPrimitiveState
+                                  ): IUnlitCubeRenderPipeline;
 
     /**
      * Creates the forward Blinn-Phong render pipeline.

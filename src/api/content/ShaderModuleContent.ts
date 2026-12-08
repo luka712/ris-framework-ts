@@ -11,6 +11,8 @@ import inspectTextureArrayFS from "../../../shaders/glsl/inspect/inspect_texture
 import unlitMaterialVS from "../../../shaders/glsl/unlit_material_vs.glsl?raw";
 import unlitMaterialFS from "../../../shaders/glsl/unlit_material_fs.glsl?raw";
 import unlitTextureArrayMaterialFS from "../../../shaders/glsl/unlit_texture_array_material_fs.glsl?raw";
+import unlitCubeMaterialVS from "../../../shaders/glsl/unlit_cube_material_vs.glsl?raw";
+import unlitCubeMaterialFS from "../../../shaders/glsl/unlit_cube_material_fs.glsl?raw";
 import forwardBlinnPhongVS from "../../../shaders/glsl/forward_blinn_phong_material_vs.glsl?raw";
 import forwardBlinnPhongFS from "../../../shaders/glsl/forward_blinn_phong_material_fs.glsl?raw";
 import colorConversion from "../../../shaders/glsl/modules/color_conversion.glsl?raw";
@@ -95,6 +97,12 @@ export const GlslShaderModuleContent : {[id: string]: InternalShader} = {
         reflection: {}
     },
 
+    unlit_cube_material: {
+        vertex: unlitCubeMaterialVS,
+        fragment: unlitCubeMaterialFS,
+        reflection: {}
+    },
+
     "forward_blinn_phong_material": {
         "vertex": forwardBlinnPhongVS,
         "fragment": forwardBlinnPhongFS,
@@ -111,6 +119,7 @@ export const GlslShaderModuleContent : {[id: string]: InternalShader} = {
 import mainFrameBuffer from "../../../shaders/wgsl/main_frame_buffer.wgsl?raw";
 import unlitMaterial from "../../../shaders/wgsl/unlit_material.wgsl?raw";
 import unlitTextureArrayMaterial from "../../../shaders/wgsl/unlit_texture_array_material.wgsl?raw";
+import unlitCubeMaterial from "../../../shaders/wgsl/unlit_cube_material.wgsl?raw";
 import meshVertexWgsl from "../../../shaders/wgsl/modules/mesh_vertex.wgsl?raw";
 import forwardBlinnPhongMaterial from "../../../shaders/wgsl/forward_blinn_phong_material.wgsl?raw";
 import sprite from "../../../shaders/wgsl/sprite.wgsl?raw";
@@ -135,6 +144,7 @@ export const WgslShaderModuleContent: { [id: string]: InternalShader } = {
         shader: unlitMaterial
     },
     unlit_texture_array_material: { shader: unlitTextureArrayMaterial },
+    unlit_cube_material: { shader: unlitCubeMaterial },
     forward_blinn_phong_material: { shader: forwardBlinnPhongMaterial },
     sprite: { shader: sprite },
     inspect_texture_mips: { shader: inspectTextureMips },

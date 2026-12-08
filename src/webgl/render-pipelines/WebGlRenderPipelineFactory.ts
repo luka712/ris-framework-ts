@@ -10,6 +10,7 @@ import type {
     IUniformBuffer,
     IUnlitRenderPipeline,
     IUnlitTextureArrayRenderPipeline,
+    IUnlitCubeRenderPipeline,
     IForwardBlinnPhongRenderPipeline,
     ForwardBlinnPhongRenderPipelineDescriptor,
 } from "../../api";
@@ -17,6 +18,7 @@ import {WebGlInspectTextureMipsRenderPipeline} from "./inspect/WebGlInspectTextu
 import {WebGlInspectTextureArrayRenderPipeline} from "./inspect/WebGlInspectTextureArrayRenderPipeline.ts";
 import {WebGlUnlitRenderPipeline} from "./material/WebGlUnlitRenderPipeline.ts";
 import {WebGlUnlitTextureArrayRenderPipeline} from "./material/WebGlUnlitTextureArrayRenderPipeline.ts";
+import {WebGlUnlitCubeRenderPipeline} from "./material/WebGlUnlitCubeRenderPipeline.ts";
 import {WebGlForwardBlinnPhongRenderPipeline} from "./material/WebGlBlinnPhongRenderPipeline.ts";
 import type { IInspectTextureArrayRenderPipeline } from "../../api/gpu/rendering/render-pipelines/inspect/IInspectTextureArrayRenderPipeline.ts";
 
@@ -53,6 +55,21 @@ export class WebGlRenderPipelineFactory implements IRenderPipelineFactory {
                                                  primitiveState?: IPrimitiveState
                                                  ): IUnlitTextureArrayRenderPipeline {
         const pipeline = new WebGlUnlitTextureArrayRenderPipeline(this._framework,
+            projectionViewBuffer, modelBuffer, materialBuffer, primitiveState);
+        pipeline.initialize();
+        return pipeline;
+    }
+
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    public createUnlitCubeRenderPipeline(projectionViewBuffer: IUniformBuffer,
+                                         modelBuffer: IUniformBuffer,
+                                         materialBuffer: IUniformBuffer,
+                                         primitiveState?: IPrimitiveState
+                                         ): IUnlitCubeRenderPipeline {
+        const pipeline = new WebGlUnlitCubeRenderPipeline(this._framework,
             projectionViewBuffer, modelBuffer, materialBuffer, primitiveState);
         pipeline.initialize();
         return pipeline;
