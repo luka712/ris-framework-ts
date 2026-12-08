@@ -9,7 +9,6 @@ import {
     type IUnlitCubeRenderPipeline,
     type IVertexBuffer,
     State,
-    TextureFormat,
 } from "../../../api/index.ts";
 import {VertexBufferLayout} from "../../../core/rendering/vertex-buffer-layout.ts";
 import {AWebGpuRenderPipeline} from "../AWebGpuRenderPipeline.ts";
@@ -157,7 +156,7 @@ export class WebGpuUnlitCubeRenderPipeline extends AWebGpuRenderPipeline impleme
             `${SHADER_ID} pipeline`,
             module.shader!,
             [this._cameraGroupLayout, this._textureGroupLayout, this._materialGroupLayout],
-            TextureFormat.RGBA8_UNORM,
+            this._framework.renderer.preferredTextureFormat,
             this._framework.renderer.preferredDepthStencilFormat);
 
         this._state = State.INITIALIZED;
@@ -221,6 +220,7 @@ export class WebGpuUnlitCubeRenderPipeline extends AWebGpuRenderPipeline impleme
         const ib = indexBuffer as WebGpuIndexBuffer;
         const encoder = this._graphicsDevice.gpuRenderPassEncoder;
 
+        this._useGpuPipelineForCurrentPass();
         encoder.setPipeline(this._gpuPipeline!);
         encoder.setVertexBuffer(0, vb.gpuBuffer, 0, vb.byteSize);
         encoder.setIndexBuffer(ib.gpuBuffer, ib.gpuIndexFormat, 0, ib.paddedByteSize);
