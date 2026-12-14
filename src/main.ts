@@ -67,7 +67,7 @@ framework.addOnRenderListener(() =>
 {
   const spriteBatch = framework.spriteBatch;
 
-  spriteBatch.begin(undefined, sampler);
+  spriteBatch.begin({ sampler });
   spriteBatch.drawRect(rect, color);
   if(tex != null){
     spriteBatch.draw(tex, texRect, whiteColor);

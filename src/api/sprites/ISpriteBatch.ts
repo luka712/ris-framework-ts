@@ -1,25 +1,41 @@
-import type { ITexture2D } from "../gpu/texture/ITexture2D.ts";
+import type {ITexture2D} from "../gpu/texture/ITexture2D.ts";
 import {Rect} from "../data/Rect.ts";
 import {Color} from "../data/Color.ts";
-import {vec2, mat4} from "gl-matrix"
-import type { ISampler } from "../gpu/sampler/ISampler.ts";
+import {vec2} from "gl-matrix"
+import type {ISpriteRenderPipeline} from "../gpu/rendering/render-pipelines/ISpriteRenderPipeline.ts";
+import type {IOrthographicCamera} from "../camera/IOrthographicCamera.ts";
+import type {ISampler} from "../gpu/sampler/ISampler.ts";
 
 /**
- * The sprite batch.
+ * Describes the sprite batch pass.
  */
-export interface ISpriteBatch {
+export interface ISpriteBatchPassDescriptor {
 
     /**
-     * Initializes the sprite batch. Called by the framework.
-     */
+     * The pipeline to use for rendering. If not set, a default pipeline is used.
+     * The projectionView buffer on the pipeline is always overriden by the default camera of sprite batch
+     * or the camera set by this descriptor.
+     **/
+    pipeline?: ISpriteRenderPipeline;
+
+    /** The camera to use for rendering. If not set, a default camera is used. */
+    camera?: IOrthographicCamera;
+
+    /** The sampler to use for rendering. If not set, a default sampler is used. */
+    sampler?: ISampler;
+}
+
+/** The sprite batch */
+export interface ISpriteBatch {
+
+    /** Initializes the sprite batch. Called by the framework.*/
     initialize(): void;
 
     /**
      * Begins the sprite batch.
-     * @param projectionViewMatrix - The projection view matrix to use for rendering between Begin and End. By default, the previous one is kept.
-     * @param textureSampler - The sampler for the sprites drawn until End. By default, the graphics device's default texture sampler.
+     * @param descriptor Describe the sprite batch pass. Optional.
      */
-    begin(projectionViewMatrix?: mat4, textureSampler?: ISampler): void;
+    begin(descriptor?: ISpriteBatchPassDescriptor): void;
 
     /**
      * Draws the un-textured rectangle.
@@ -132,13 +148,9 @@ export interface ISpriteBatch {
 
     // draw(texture: ITexture2D, sourceRect: Rect, position: vec2, size: vec2): void;
 
-    /**
-     * Ends the sprite batch.
-     */
+    /**Ends the sprite batch.*/
     end(): void;
 
-    /**
-     * Called by the framework at the end of the frame.
-     */
+    /**Called by the framework at the end of the frame.*/
     frameEnd(): void;
 }

@@ -62,7 +62,21 @@ import type { IDispatcher } from "./api/dispatcher/IDispatcher.ts";
 import { Dispatcher } from "./api/dispatcher/Dispatcher.ts";
 import { WebGpuComputePipelineFactory } from "./webgpu/compute/pipelines/WebGpuComputePipelineFactory.ts";
 
-/** The Ris framework */
+/**
+ * The Ris framework.
+ *
+ * @example
+ * ```ts
+ * const framework = new Framework({canvas: document.querySelector<HTMLCanvasElement>("#game-canvas")!});
+ * framework.addOnLoadContentListener(async () => {
+ *     // load content
+ * });
+ * framework.addOnRenderListener(() => {
+ *     // draw
+ * });
+ * await framework.initializeAsync();
+ * ```
+ */
 export class Framework implements IFramework {
 
     private readonly _onLoadContentListeners: (() => void)[] = [];
@@ -314,7 +328,14 @@ export class Framework implements IFramework {
     public readonly input: IInputManager;
 
 
-    /** @inheritdoc */
+    /**
+     * Initializes the framework asynchronously and starts the event loop.
+     *
+     * @example
+     * ```ts
+     * await framework.initializeAsync();
+     * ```
+     */
     public async initializeAsync(): Promise<void> {
 
         await this._graphicsDevice.initializeAsync();

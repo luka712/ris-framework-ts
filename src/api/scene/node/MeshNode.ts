@@ -7,6 +7,13 @@ import type {IMaterial} from "../../material/IMaterial.ts";
  * Puts a root-renderable mesh in the scene. Every active `MeshNode` is rendered.
  * The node shares the mesh's transform and owns the mesh and its materials:
  * {@link dispose} disposes the mesh and each distinct material once.
+ *
+ * @example
+ * ```ts
+ * const cube = await framework.content.loadUnlitMeshAsync("/assets/cube.obj");
+ * scene.add(new MeshNode(cube));
+ * ```
+ *
  * @public
  */
 export class MeshNode extends Node3D implements IDisposable {

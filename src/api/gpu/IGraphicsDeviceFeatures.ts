@@ -23,6 +23,12 @@ export interface IGraphicsDeviceFeatures {
     readonly supportsTextureCompressionBC: boolean;
 
     /**
+     * Supports RGTC (BC4 red, BC5 red-green) texture compression.
+     * In WebGL2 this needs EXT_texture_compression_rgtc; in WebGPU it is part of texture-compression-bc.
+     */
+    readonly supportsTextureCompressionRGTC: boolean;
+
+    /**
      * Supports ETC2 / EAC texture compression (OpenGL/ES and Vulkan standard).
      */
     readonly supportsTextureCompressionETC2: boolean;
@@ -47,9 +53,11 @@ export interface IGraphicsDeviceFeatures {
      */
     readonly supportsTextureView: boolean;
 
-    /** Does graphics device support compute pipeline. 
-     * This depends more on API then device itself as WebGPU supports compute shaders, but WebGL does not. */
-    readonly supportComputePipeline: boolean;
+    /**
+     * Does a graphics device support compute pipeline?
+     * This depends more on the API than a device itself as WebGPU supports compute shaders, but WebGL does not.
+     */
+    readonly supportsComputePipeline: boolean;
 
     /**
      * Checks if this graphics device supports given texture format.

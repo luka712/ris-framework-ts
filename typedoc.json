@@ -1,0 +1,7 @@
+{
+  "entryPoints": ["src/index.ts"],
+  "tsconfig": "tsconfig.json",
+  "out": "docs",
+  "readme": "README.md",
+  "projectDocuments": ["guides/*.md"]
+}

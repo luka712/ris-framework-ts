@@ -57,7 +57,64 @@ export class TextureUtilities {
         TextureFormat.ETC2_RGBA8_UNORM_SRGB,
         TextureFormat.ETC2_RGB8_UNORM,
         TextureFormat.ETC2_RGB8_UNORM_SRGB,
+
+        // One and two channel
+        TextureFormat.BC4_R_UNORM,
+        TextureFormat.BC5_RG_UNORM,
+        TextureFormat.EAC_R11_UNORM,
+        TextureFormat.EAC_RG11_UNORM,
+
+        // More compressed formats
+        TextureFormat.BC1_RGBA_UNORM,
+        TextureFormat.BC1_RGBA_UNORM_SRGB,
+        TextureFormat.BC2_RGBA_UNORM,
+        TextureFormat.BC2_RGBA_UNORM_SRGB,
+        TextureFormat.BC4_R_SNORM,
+        TextureFormat.BC5_RG_SNORM,
+        TextureFormat.BC6H_RGB_UFLOAT,
+        TextureFormat.BC6H_RGB_FLOAT,
+        TextureFormat.ETC2_RGB8A1_UNORM,
+        TextureFormat.ETC2_RGB8A1_UNORM_SRGB,
+        TextureFormat.EAC_R11_SNORM,
+        TextureFormat.EAC_RG11_SNORM,
     ];
+
+    /**
+     * Bytes per pixel of uncompressed formats wider than 8 bits per channel, which ris-ktx2 does not size.
+     */
+    private static readonly _bytesPerPixel: { [key: string]: number } = {
+        [TextureFormat.R16_UINT]: 2,
+        [TextureFormat.R16_SINT]: 2,
+        [TextureFormat.R16_FLOAT]: 2,
+        [TextureFormat.RG16_UINT]: 4,
+        [TextureFormat.RG16_SINT]: 4,
+        [TextureFormat.RG16_FLOAT]: 4,
+        [TextureFormat.RGBA16_UINT]: 8,
+        [TextureFormat.RGBA16_SINT]: 8,
+        [TextureFormat.RGBA16_FLOAT]: 8,
+        [TextureFormat.R32_UINT]: 4,
+        [TextureFormat.R32_SINT]: 4,
+        [TextureFormat.RG32_UINT]: 8,
+        [TextureFormat.RG32_SINT]: 8,
+        [TextureFormat.RG32_FLOAT]: 8,
+        [TextureFormat.RGBA32_UINT]: 16,
+        [TextureFormat.RGBA32_SINT]: 16,
+        [TextureFormat.RGBA32_FLOAT]: 16,
+        [TextureFormat.RGB10A2_UNORM]: 4,
+        [TextureFormat.RGB10A2_UINT]: 4,
+        [TextureFormat.RG11B10_UFLOAT]: 4,
+        [TextureFormat.RGB9E5_UFLOAT]: 4,
+        [TextureFormat.R32_FLOAT]: 4,
+        [TextureFormat.RGB16_UINT]: 6,
+        [TextureFormat.RGB16_SINT]: 6,
+        [TextureFormat.RGB16_FLOAT]: 6,
+        [TextureFormat.RGB32_UINT]: 12,
+        [TextureFormat.RGB32_SINT]: 12,
+        [TextureFormat.RGB32_FLOAT]: 12,
+        [TextureFormat.RGB565_UNORM]: 2,
+        [TextureFormat.RGBA4_UNORM]: 2,
+        [TextureFormat.RGB5A1_UNORM]: 2,
+    };
 
     /** Linear compressed format → its sRGB variant. */
     private static readonly _srgbVariant: { [key: string]: TextureFormat } = {
@@ -81,6 +138,11 @@ export class TextureUtilities {
         [TextureFormat.ASTC_10X10_UNORM]: TextureFormat.ASTC_10X10_UNORM_SRGB,
         [TextureFormat.ASTC_12X10_UNORM]: TextureFormat.ASTC_12X10_UNORM_SRGB,
         [TextureFormat.ASTC_12X12_UNORM]: TextureFormat.ASTC_12X12_UNORM_SRGB,
+        [TextureFormat.BGRA8_UNORM]: TextureFormat.BGRA8_UNORM_SRGB,
+        [TextureFormat.RGB8_UNORM]: TextureFormat.RGB8_UNORM_SRGB,
+        [TextureFormat.BC1_RGBA_UNORM]: TextureFormat.BC1_RGBA_UNORM_SRGB,
+        [TextureFormat.BC2_RGBA_UNORM]: TextureFormat.BC2_RGBA_UNORM_SRGB,
+        [TextureFormat.ETC2_RGB8A1_UNORM]: TextureFormat.ETC2_RGB8A1_UNORM_SRGB,
     };
     private static readonly _vkFormatTextureFormat: { [key: number]: TextureFormat } = {
         [VkFormat.R8G8B8A8_UNORM]: TextureFormat.RGBA8_UNORM,
@@ -130,6 +192,74 @@ export class TextureUtilities {
         [VkFormat.ETC2_R8G8B8_UNORM_BLOCK]: TextureFormat.ETC2_RGB8_UNORM,
         [VkFormat.ETC2_R8G8B8_SRGB_BLOCK]: TextureFormat.ETC2_RGB8_UNORM_SRGB,
 
+        // One and two channel
+        [VkFormat.R8_UNORM]: TextureFormat.R8_UNORM,
+        [VkFormat.R8G8_UNORM]: TextureFormat.RG8_UNORM,
+        [VkFormat.BC4_UNORM_BLOCK]: TextureFormat.BC4_R_UNORM,
+        [VkFormat.BC5_UNORM_BLOCK]: TextureFormat.BC5_RG_UNORM,
+        [VkFormat.EAC_R11_UNORM_BLOCK]: TextureFormat.EAC_R11_UNORM,
+        [VkFormat.EAC_R11G11_UNORM_BLOCK]: TextureFormat.EAC_RG11_UNORM,
+
+        // More uncompressed and compressed formats
+        [VkFormat.R8_SNORM]: TextureFormat.R8_SNORM,
+        [VkFormat.R8_UINT]: TextureFormat.R8_UINT,
+        [VkFormat.R8_SINT]: TextureFormat.R8_SINT,
+        [VkFormat.R8G8_SNORM]: TextureFormat.RG8_SNORM,
+        [VkFormat.R8G8_UINT]: TextureFormat.RG8_UINT,
+        [VkFormat.R8G8_SINT]: TextureFormat.RG8_SINT,
+        [VkFormat.R8G8B8A8_SNORM]: TextureFormat.RGBA8_SNORM,
+        [VkFormat.R8G8B8A8_UINT]: TextureFormat.RGBA8_UINT,
+        [VkFormat.R8G8B8A8_SINT]: TextureFormat.RGBA8_SINT,
+        [VkFormat.B8G8R8A8_UNORM]: TextureFormat.BGRA8_UNORM,
+        [VkFormat.B8G8R8A8_SRGB]: TextureFormat.BGRA8_UNORM_SRGB,
+        [VkFormat.R16_UINT]: TextureFormat.R16_UINT,
+        [VkFormat.R16_SINT]: TextureFormat.R16_SINT,
+        [VkFormat.R16_SFLOAT]: TextureFormat.R16_FLOAT,
+        [VkFormat.R16G16_UINT]: TextureFormat.RG16_UINT,
+        [VkFormat.R16G16_SINT]: TextureFormat.RG16_SINT,
+        [VkFormat.R16G16_SFLOAT]: TextureFormat.RG16_FLOAT,
+        [VkFormat.R16G16B16A16_UINT]: TextureFormat.RGBA16_UINT,
+        [VkFormat.R16G16B16A16_SINT]: TextureFormat.RGBA16_SINT,
+        [VkFormat.R16G16B16A16_SFLOAT]: TextureFormat.RGBA16_FLOAT,
+        [VkFormat.R32_UINT]: TextureFormat.R32_UINT,
+        [VkFormat.R32_SINT]: TextureFormat.R32_SINT,
+        [VkFormat.R32G32_UINT]: TextureFormat.RG32_UINT,
+        [VkFormat.R32G32_SINT]: TextureFormat.RG32_SINT,
+        [VkFormat.R32G32_SFLOAT]: TextureFormat.RG32_FLOAT,
+        [VkFormat.R32G32B32A32_UINT]: TextureFormat.RGBA32_UINT,
+        [VkFormat.R32G32B32A32_SINT]: TextureFormat.RGBA32_SINT,
+        [VkFormat.R32G32B32A32_SFLOAT]: TextureFormat.RGBA32_FLOAT,
+        [VkFormat.A2B10G10R10_UNORM_PACK32]: TextureFormat.RGB10A2_UNORM,
+        [VkFormat.A2B10G10R10_UINT_PACK32]: TextureFormat.RGB10A2_UINT,
+        [VkFormat.B10G11R11_UFLOAT_PACK32]: TextureFormat.RG11B10_UFLOAT,
+        [VkFormat.E5B9G9R9_UFLOAT_PACK32]: TextureFormat.RGB9E5_UFLOAT,
+        [VkFormat.R8G8B8_UNORM]: TextureFormat.RGB8_UNORM,
+        [VkFormat.R8G8B8_SRGB]: TextureFormat.RGB8_UNORM_SRGB,
+        [VkFormat.R8G8B8_SNORM]: TextureFormat.RGB8_SNORM,
+        [VkFormat.R8G8B8_UINT]: TextureFormat.RGB8_UINT,
+        [VkFormat.R8G8B8_SINT]: TextureFormat.RGB8_SINT,
+        [VkFormat.R16G16B16_UINT]: TextureFormat.RGB16_UINT,
+        [VkFormat.R16G16B16_SINT]: TextureFormat.RGB16_SINT,
+        [VkFormat.R16G16B16_SFLOAT]: TextureFormat.RGB16_FLOAT,
+        [VkFormat.R32G32B32_UINT]: TextureFormat.RGB32_UINT,
+        [VkFormat.R32G32B32_SINT]: TextureFormat.RGB32_SINT,
+        [VkFormat.R32G32B32_SFLOAT]: TextureFormat.RGB32_FLOAT,
+        [VkFormat.R5G6B5_UNORM_PACK16]: TextureFormat.RGB565_UNORM,
+        [VkFormat.R4G4B4A4_UNORM_PACK16]: TextureFormat.RGBA4_UNORM,
+        [VkFormat.R5G5B5A1_UNORM_PACK16]: TextureFormat.RGB5A1_UNORM,
+        [VkFormat.R32_SFLOAT]: TextureFormat.R32_FLOAT,
+        [VkFormat.BC1_RGBA_UNORM_BLOCK]: TextureFormat.BC1_RGBA_UNORM,
+        [VkFormat.BC1_RGBA_SRGB_BLOCK]: TextureFormat.BC1_RGBA_UNORM_SRGB,
+        [VkFormat.BC2_UNORM_BLOCK]: TextureFormat.BC2_RGBA_UNORM,
+        [VkFormat.BC2_SRGB_BLOCK]: TextureFormat.BC2_RGBA_UNORM_SRGB,
+        [VkFormat.BC4_SNORM_BLOCK]: TextureFormat.BC4_R_SNORM,
+        [VkFormat.BC5_SNORM_BLOCK]: TextureFormat.BC5_RG_SNORM,
+        [VkFormat.BC6H_UFLOAT_BLOCK]: TextureFormat.BC6H_RGB_UFLOAT,
+        [VkFormat.BC6H_SFLOAT_BLOCK]: TextureFormat.BC6H_RGB_FLOAT,
+        [VkFormat.ETC2_R8G8B8A1_UNORM_BLOCK]: TextureFormat.ETC2_RGB8A1_UNORM,
+        [VkFormat.ETC2_R8G8B8A1_SRGB_BLOCK]: TextureFormat.ETC2_RGB8A1_UNORM_SRGB,
+        [VkFormat.EAC_R11_SNORM_BLOCK]: TextureFormat.EAC_R11_SNORM,
+        [VkFormat.EAC_R11G11_SNORM_BLOCK]: TextureFormat.EAC_RG11_SNORM,
     }
 
     private static readonly _textureFormatVkFormat: { [key: string]: number } = {
@@ -186,6 +316,75 @@ export class TextureUtilities {
         [TextureFormat.ETC2_RGBA8_UNORM_SRGB]: VkFormat.ETC2_R8G8B8A8_SRGB_BLOCK,
         [TextureFormat.ETC2_RGB8_UNORM]: VkFormat.ETC2_R8G8B8_UNORM_BLOCK,
         [TextureFormat.ETC2_RGB8_UNORM_SRGB]: VkFormat.ETC2_R8G8B8_SRGB_BLOCK,
+
+        // One and two channel
+        [TextureFormat.R8_UNORM]: VkFormat.R8_UNORM,
+        [TextureFormat.RG8_UNORM]: VkFormat.R8G8_UNORM,
+        [TextureFormat.BC4_R_UNORM]: VkFormat.BC4_UNORM_BLOCK,
+        [TextureFormat.BC5_RG_UNORM]: VkFormat.BC5_UNORM_BLOCK,
+        [TextureFormat.EAC_R11_UNORM]: VkFormat.EAC_R11_UNORM_BLOCK,
+        [TextureFormat.EAC_RG11_UNORM]: VkFormat.EAC_R11G11_UNORM_BLOCK,
+
+        // More uncompressed and compressed formats
+        [TextureFormat.R8_SNORM]: VkFormat.R8_SNORM,
+        [TextureFormat.R8_UINT]: VkFormat.R8_UINT,
+        [TextureFormat.R8_SINT]: VkFormat.R8_SINT,
+        [TextureFormat.RG8_SNORM]: VkFormat.R8G8_SNORM,
+        [TextureFormat.RG8_UINT]: VkFormat.R8G8_UINT,
+        [TextureFormat.RG8_SINT]: VkFormat.R8G8_SINT,
+        [TextureFormat.RGBA8_SNORM]: VkFormat.R8G8B8A8_SNORM,
+        [TextureFormat.RGBA8_UINT]: VkFormat.R8G8B8A8_UINT,
+        [TextureFormat.RGBA8_SINT]: VkFormat.R8G8B8A8_SINT,
+        [TextureFormat.BGRA8_UNORM]: VkFormat.B8G8R8A8_UNORM,
+        [TextureFormat.BGRA8_UNORM_SRGB]: VkFormat.B8G8R8A8_SRGB,
+        [TextureFormat.R16_UINT]: VkFormat.R16_UINT,
+        [TextureFormat.R16_SINT]: VkFormat.R16_SINT,
+        [TextureFormat.R16_FLOAT]: VkFormat.R16_SFLOAT,
+        [TextureFormat.RG16_UINT]: VkFormat.R16G16_UINT,
+        [TextureFormat.RG16_SINT]: VkFormat.R16G16_SINT,
+        [TextureFormat.RG16_FLOAT]: VkFormat.R16G16_SFLOAT,
+        [TextureFormat.RGBA16_UINT]: VkFormat.R16G16B16A16_UINT,
+        [TextureFormat.RGBA16_SINT]: VkFormat.R16G16B16A16_SINT,
+        [TextureFormat.RGBA16_FLOAT]: VkFormat.R16G16B16A16_SFLOAT,
+        [TextureFormat.R32_UINT]: VkFormat.R32_UINT,
+        [TextureFormat.R32_SINT]: VkFormat.R32_SINT,
+        [TextureFormat.RG32_UINT]: VkFormat.R32G32_UINT,
+        [TextureFormat.RG32_SINT]: VkFormat.R32G32_SINT,
+        [TextureFormat.RG32_FLOAT]: VkFormat.R32G32_SFLOAT,
+        [TextureFormat.RGBA32_UINT]: VkFormat.R32G32B32A32_UINT,
+        [TextureFormat.RGBA32_SINT]: VkFormat.R32G32B32A32_SINT,
+        [TextureFormat.RGBA32_FLOAT]: VkFormat.R32G32B32A32_SFLOAT,
+        [TextureFormat.RGB10A2_UNORM]: VkFormat.A2B10G10R10_UNORM_PACK32,
+        [TextureFormat.RGB10A2_UINT]: VkFormat.A2B10G10R10_UINT_PACK32,
+        [TextureFormat.RG11B10_UFLOAT]: VkFormat.B10G11R11_UFLOAT_PACK32,
+        [TextureFormat.RGB9E5_UFLOAT]: VkFormat.E5B9G9R9_UFLOAT_PACK32,
+        [TextureFormat.RGB8_UNORM]: VkFormat.R8G8B8_UNORM,
+        [TextureFormat.RGB8_UNORM_SRGB]: VkFormat.R8G8B8_SRGB,
+        [TextureFormat.RGB8_SNORM]: VkFormat.R8G8B8_SNORM,
+        [TextureFormat.RGB8_UINT]: VkFormat.R8G8B8_UINT,
+        [TextureFormat.RGB8_SINT]: VkFormat.R8G8B8_SINT,
+        [TextureFormat.RGB16_UINT]: VkFormat.R16G16B16_UINT,
+        [TextureFormat.RGB16_SINT]: VkFormat.R16G16B16_SINT,
+        [TextureFormat.RGB16_FLOAT]: VkFormat.R16G16B16_SFLOAT,
+        [TextureFormat.RGB32_UINT]: VkFormat.R32G32B32_UINT,
+        [TextureFormat.RGB32_SINT]: VkFormat.R32G32B32_SINT,
+        [TextureFormat.RGB32_FLOAT]: VkFormat.R32G32B32_SFLOAT,
+        [TextureFormat.RGB565_UNORM]: VkFormat.R5G6B5_UNORM_PACK16,
+        [TextureFormat.RGBA4_UNORM]: VkFormat.R4G4B4A4_UNORM_PACK16,
+        [TextureFormat.RGB5A1_UNORM]: VkFormat.R5G5B5A1_UNORM_PACK16,
+        [TextureFormat.R32_FLOAT]: VkFormat.R32_SFLOAT,
+        [TextureFormat.BC1_RGBA_UNORM]: VkFormat.BC1_RGBA_UNORM_BLOCK,
+        [TextureFormat.BC1_RGBA_UNORM_SRGB]: VkFormat.BC1_RGBA_SRGB_BLOCK,
+        [TextureFormat.BC2_RGBA_UNORM]: VkFormat.BC2_UNORM_BLOCK,
+        [TextureFormat.BC2_RGBA_UNORM_SRGB]: VkFormat.BC2_SRGB_BLOCK,
+        [TextureFormat.BC4_R_SNORM]: VkFormat.BC4_SNORM_BLOCK,
+        [TextureFormat.BC5_RG_SNORM]: VkFormat.BC5_SNORM_BLOCK,
+        [TextureFormat.BC6H_RGB_UFLOAT]: VkFormat.BC6H_UFLOAT_BLOCK,
+        [TextureFormat.BC6H_RGB_FLOAT]: VkFormat.BC6H_SFLOAT_BLOCK,
+        [TextureFormat.ETC2_RGB8A1_UNORM]: VkFormat.ETC2_R8G8B8A1_UNORM_BLOCK,
+        [TextureFormat.ETC2_RGB8A1_UNORM_SRGB]: VkFormat.ETC2_R8G8B8A1_SRGB_BLOCK,
+        [TextureFormat.EAC_R11_SNORM]: VkFormat.EAC_R11_SNORM_BLOCK,
+        [TextureFormat.EAC_RG11_SNORM]: VkFormat.EAC_R11G11_SNORM_BLOCK,
     };
 
     private static readonly _mapTextureFormatKtxTranscodeFormat: { [key: string]: number } = {
@@ -202,6 +401,11 @@ export class TextureUtilities {
         [TextureFormat.BC3_RGBA_UNORM_SRGB]: KtxTranscodeFormat.BC3_RGBA,
         [TextureFormat.BC7_RGBA_UNORM_SRGB]: KtxTranscodeFormat.BC7_RGBA,
         [TextureFormat.ETC2_RGBA8_UNORM_SRGB]: KtxTranscodeFormat.ETC2_RGBA,
+        // One and two channel
+        [TextureFormat.BC4_R_UNORM]: KtxTranscodeFormat.BC4_R,
+        [TextureFormat.BC5_RG_UNORM]: KtxTranscodeFormat.BC5_RG,
+        [TextureFormat.EAC_R11_UNORM]: KtxTranscodeFormat.ETC2_EAC_R11,
+        [TextureFormat.EAC_RG11_UNORM]: KtxTranscodeFormat.ETC2_EAC_RG11,
     };
 
     private static readonly _mapKtxTranscodeFormatVkFormat: { [key: number]: number } = {
@@ -294,6 +498,11 @@ export class TextureUtilities {
      * @throws Error when the format has no known VkFormat mapping.
      */
     public static getVRamSize(textureFormat: TextureFormat, width: number, height: number): number {
+        const bytesPerPixel = this._bytesPerPixel[textureFormat];
+        if (bytesPerPixel) {
+            return width * height * bytesPerPixel;
+        }
+
         let vkFormat = this._textureFormatVkFormat[textureFormat];
         if (!vkFormat) {
             throw new Error(`TextureUtilities.getVRamSize: Not implemented: ${textureFormat} (no VkFormat mapping).`);

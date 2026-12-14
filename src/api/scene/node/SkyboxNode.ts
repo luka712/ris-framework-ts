@@ -11,6 +11,13 @@ import {BufferUsage} from "../../gpu/buffers/BufferUsage.ts";
  * A skybox: a unit cube drawn around the camera with a cube texture. Every active `SkyboxNode` is rendered,
  * so keep only one active. The scene draws skyboxes before meshes and gives the material its camera.
  * The node owns its cube buffers and material; it does not dispose the texture. Its transform has no effect.
+ *
+ * @example
+ * ```ts
+ * const texture = await framework.content.loadCubeTextureKtx2Async("/assets/skybox.ktx2");
+ * scene.add(new SkyboxNode(framework, texture));
+ * ```
+ *
  * @public
  */
 export class SkyboxNode extends Node3D implements IDisposable {

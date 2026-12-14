@@ -1,10 +1,10 @@
 import {
+    ARenderPipeline,
     GeometryFormat,
     type IBlendState,
     type IFramework,
     type IIndexBuffer,
     type IPrimitiveState,
-    type IRenderPipeline,
     type IVertexBuffer,
     State,
     TextureFormat,
@@ -30,11 +30,10 @@ interface GpuPipelineSource {
  * and builds the `GPURenderPipeline` from them.
  * @internal
  */
-export abstract class AWebGpuRenderPipeline implements IRenderPipeline {
+export abstract class AWebGpuRenderPipeline extends ARenderPipeline {
 
     protected readonly _framework: IFramework;
     protected readonly _graphicsDevice: WebGpuGraphicsDevice;
-    protected _state = State.CREATED;
     protected readonly _defaultTextureSampler: WebGpuSampler;
     protected _blendState: WebGpuBlendState;
     protected _gpuPipeline: GPURenderPipeline | null = null;
@@ -49,16 +48,12 @@ export abstract class AWebGpuRenderPipeline implements IRenderPipeline {
      * @param primitiveState The optional primitive state; defaults to the device's.
      */
     protected constructor(framework: IFramework, primitiveState?: IPrimitiveState) {
+        super();
         this._framework = framework;
         this._graphicsDevice = framework.graphicsDevice as WebGpuGraphicsDevice;
         this._blendState = this._graphicsDevice.defaultBlendState as WebGpuBlendState;
         this._defaultTextureSampler = this._graphicsDevice.defaultTextureSampler as WebGpuSampler;
         this.primitiveState = (primitiveState ?? this._graphicsDevice.defaultPrimitiveState) as WebGpuPrimitiveState;
-    }
-
-    /** @readonly */
-    public get state(): State {
-        return this._state;
     }
 
     /** @inheritDoc */

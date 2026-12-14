@@ -53,6 +53,8 @@ export class WebGlTextureUtilities {
 
         gl.texStorage2D(gl.TEXTURE_2D, mipLevels, internalFormat, width, height);
 
+        // R8/RG8 rows are not 4-byte aligned.
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
         if (data) {
             for (let i = 0; i < mipLevels; i++) {
 
@@ -70,6 +72,8 @@ export class WebGlTextureUtilities {
                 }
             }
         }
+
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 
         // Generate mipmaps.
         if (generateMipMaps) {
@@ -244,6 +248,8 @@ export class WebGlTextureUtilities {
 
         gl.texStorage3D(gl.TEXTURE_2D_ARRAY, mipLevels, internalFormat, width, height, layers);
 
+        // R8/RG8 rows are not 4-byte aligned.
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
         if (hasData) {
             for (let layer = 0; layer < data.length; layer++) {
 
@@ -264,6 +270,8 @@ export class WebGlTextureUtilities {
                 }
             }
         }
+
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 
         // Generate mipmaps.
         if (generateMipMaps) {
@@ -420,7 +428,7 @@ export class WebGlTextureUtilities {
      * Values above 1 are not implemented yet and throw.
      * @param label The label for the texture. This can be used for debugging purposes to identify the texture in graphics debuggers.
      * @returns The created WebGL texture.
-     * @throws Error when `width !== height`, mipmap generation is requested for a format other than RGBA8_UNORM or RGBA8_UNORM_SRGB, or anisotropy is greater than 1.
+     * @throws Error when `width !== height`, mipmap generation is requested for a format other than RGBA8_UNORM, RGBA8_UNORM_SRGB, R8_UNORM or RG8_UNORM, or anisotropy is greater than 1.
      */
     public createCubeTexture(
         gl: WebGL2RenderingContext,
@@ -439,9 +447,10 @@ export class WebGlTextureUtilities {
         }
         // to generateMipmap needs a color-renderable, filterable format.
         if (useMipMaps && (data?.length ?? 1) <= 1
-            && textureFormat != TextureFormat.RGBA8_UNORM && textureFormat != TextureFormat.RGBA8_UNORM_SRGB) {
+            && textureFormat != TextureFormat.RGBA8_UNORM && textureFormat != TextureFormat.RGBA8_UNORM_SRGB
+            && textureFormat != TextureFormat.R8_UNORM && textureFormat != TextureFormat.RG8_UNORM) {
             throw new Error(`WebGlTextureUtilities.createCubeTexture: '${name}' requests mipmap generation for ${textureFormat}; ` +
-                `WebGL2 can only generate mipmaps here for RGBA8_UNORM and RGBA8_UNORM_SRGB.`);
+                `WebGL2 can only generate mipmaps here for RGBA8_UNORM, RGBA8_UNORM_SRGB, R8_UNORM and RG8_UNORM.`);
         }
 
         const texture = gl.createTexture();
@@ -466,6 +475,8 @@ export class WebGlTextureUtilities {
 
         gl.texStorage2D(gl.TEXTURE_CUBE_MAP, mipLevels, internalFormat, width, height);
 
+        // R8/RG8 rows are not 4-byte aligned.
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
         if (data) {
             for (let i = 0; i < mipLevels; i++) {
 
@@ -483,6 +494,8 @@ export class WebGlTextureUtilities {
                 }
             }
         }
+
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
 
         // Generate mipmaps.
         if (generateMipMaps) {

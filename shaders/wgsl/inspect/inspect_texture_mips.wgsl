@@ -7,9 +7,13 @@
 //   group 1: binding 0 = texture, binding 1 = sampler (fragment)
 //   group 2: binding 2 = texture constants (fragment)
 
+// channelMode: 0 = RGBA, 1 = R as grayscale, 2 = RG. Padded to 16 bytes with scalar f32s.
 struct TextureConstants
 {
     mipLevel : f32,
+    channelMode : f32,
+    _pad0 : f32,
+    _pad1 : f32,
 };
 
 @group(0) @binding(0) var<uniform> projectionView : mat4x4<f32>;
@@ -47,5 +51,14 @@ fn main_vs(input : VertexInput) -> VertexOutput
 @fragment
 fn main_fs(input : VertexOutput) -> @location(0) vec4<f32>
 {
-    return textureSampleLevel(diffuseTexture, diffuseSampler, input.texCoord, textureConstants.mipLevel) * input.color;
+    var color = textureSampleLevel(diffuseTexture, diffuseSampler, input.texCoord, textureConstants.mipLevel);
+    if (textureConstants.channelMode > 1.5)
+    {
+        color = vec4<f32>(color.r, color.g, 0.0, 1.0);
+    }
+    else if (textureConstants.channelMode > 0.5)
+    {
+        color = vec4<f32>(color.rrr, 1.0);
+    }
+    return color * input.color;
 }

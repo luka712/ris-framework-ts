@@ -34,6 +34,54 @@ export class WebGlConstants {
     /** ETC2 */
     public static readonly GL_COMPRESSED_RGBA8_ETC2_EAC = 0x9278;
 
+    /** EAC R11 (WEBGL_compressed_texture_etc) */
+    public static readonly GL_COMPRESSED_R11_EAC = 0x9270;
+
+    /** EAC RG11 (WEBGL_compressed_texture_etc) */
+    public static readonly GL_COMPRESSED_RG11_EAC = 0x9272;
+
+    /** BC4 (EXT_texture_compression_rgtc) */
+    public static readonly GL_COMPRESSED_RED_RGTC1_EXT = 0x8DBB;
+
+    /** BC5 (EXT_texture_compression_rgtc) */
+    public static readonly GL_COMPRESSED_RED_GREEN_RGTC2_EXT = 0x8DBD;
+
+    /** BC1_RGBA_UNORM */
+    public static readonly GL_COMPRESSED_RGBA_S3TC_DXT1_EXT = 0x83F1;
+
+    /** BC1_RGBA_UNORM_SRGB */
+    public static readonly GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT = 0x8C4D;
+
+    /** BC2_RGBA_UNORM */
+    public static readonly GL_COMPRESSED_RGBA_S3TC_DXT3_EXT = 0x83F2;
+
+    /** BC2_RGBA_UNORM_SRGB */
+    public static readonly GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT = 0x8C4E;
+
+    /** BC4_R_SNORM */
+    public static readonly GL_COMPRESSED_SIGNED_RED_RGTC1_EXT = 0x8DBC;
+
+    /** BC5_RG_SNORM */
+    public static readonly GL_COMPRESSED_SIGNED_RED_GREEN_RGTC2_EXT = 0x8DBE;
+
+    /** BC6H_RGB_UFLOAT */
+    public static readonly GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT = 0x8E8F;
+
+    /** BC6H_RGB_FLOAT */
+    public static readonly GL_COMPRESSED_RGB_BPTC_SIGNED_FLOAT = 0x8E8E;
+
+    /** ETC2_RGB8A1_UNORM */
+    public static readonly GL_COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2 = 0x9276;
+
+    /** ETC2_RGB8A1_UNORM_SRGB */
+    public static readonly GL_COMPRESSED_SRGB8_PUNCHTHROUGH_ALPHA1_ETC2 = 0x9277;
+
+    /** EAC_R11_SNORM */
+    public static readonly GL_COMPRESSED_SIGNED_R11_EAC = 0x9271;
+
+    /** EAC_RG11_SNORM */
+    public static readonly GL_COMPRESSED_SIGNED_RG11_EAC = 0x9273;
+
     // ASTC (WEBGL_compressed_texture_astc).
 
     /** ASTC 4x4 */

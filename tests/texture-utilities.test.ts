@@ -55,8 +55,8 @@ describe("TextureUtilities", () => {
             .toThrow(`Not implemented: ${TextureFormat.UNDEFINED}`);
         expect(() => TextureUtilities.getVRamSize(TextureFormat.DEPTH32_FLOAT, 4, 4))
             .toThrow(`Not implemented: ${TextureFormat.DEPTH32_FLOAT}`);
-        expect(() => TextureUtilities.getVRamSize(TextureFormat.R32_FLOAT, 4, 4))
-            .toThrow(`Not implemented: ${TextureFormat.R32_FLOAT}`);
+        expect(() => TextureUtilities.getVRamSize(TextureFormat.R32_TYPELESS, 4, 4))
+            .toThrow(`Not implemented: ${TextureFormat.R32_TYPELESS}`);
     });
 
     it("maps the supported Vulkan formats onto texture formats", () => {
@@ -73,12 +73,12 @@ describe("TextureUtilities", () => {
         expect(TextureUtilities.convertVkFormatToTextureFormat(VkFormat.ETC2_R8G8B8A8_UNORM_BLOCK))
             .toBe(TextureFormat.ETC2_RGBA8_UNORM);
 
-        expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.R8_UNORM))
-            .toThrow(`Not implemented: ${VkFormat.R8_UNORM}`);
+        expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.R16_UNORM))
+            .toThrow(`Not implemented: ${VkFormat.R16_UNORM}`);
         expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.D24_UNORM_S8_UINT))
             .toThrow(`Not implemented: ${VkFormat.D24_UNORM_S8_UINT}`);
-        expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.ETC2_R8G8B8A1_SRGB_BLOCK))
-            .toThrow(`Not implemented: ${VkFormat.ETC2_R8G8B8A1_SRGB_BLOCK}`);
+        expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.R16_SNORM))
+            .toThrow(`Not implemented: ${VkFormat.R16_SNORM}`);
     });
 
     it("maps texture formats onto KTX transcode targets", () => {

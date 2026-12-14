@@ -18,6 +18,18 @@ import {SkyboxNode} from "./node/SkyboxNode.ts";
 /**
  * The scene: a tree of nodes under {@link root}. See `scene/README.md` for how it is assembled.
  * Call {@link update} once per frame and {@link render} in the render listener.
+ *
+ * @example
+ * ```ts
+ * const scene = new Scene(framework);
+ * const camera = framework.cameraFactory.createPerspectiveCamera({position: [0, 0, 3]});
+ * scene.add(new CameraNode3D(camera));
+ * scene.add(new MeshNode(mesh));
+ * const sun = new DirectionalLightNode(framework);
+ * sun.setDirection([-0.4, -0.6, 1]);
+ * scene.add(sun);
+ * ```
+ *
  * @public
  */
 export class Scene implements IDisposable {

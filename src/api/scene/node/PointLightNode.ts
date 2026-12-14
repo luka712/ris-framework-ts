@@ -10,6 +10,14 @@ import type {GameTime} from "../../time/GameTime.ts";
  * Puts a point light in the scene. Every active `PointLightNode` is applied.
  * The node's world position is the light position; {@link update} copies it into the light (the scene calls it each frame).
  * Setting colour, intensity or attenuation updates the light.
+ *
+ * @example
+ * ```ts
+ * const lamp = new PointLightNode(framework);
+ * lamp.setPosition(vec3.fromValues(0, 2, 0));
+ * scene.add(lamp);
+ * ```
+ *
  * @public
  */
 export class PointLightNode extends LightNode {

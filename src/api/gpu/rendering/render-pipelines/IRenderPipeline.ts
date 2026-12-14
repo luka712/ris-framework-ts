@@ -7,12 +7,16 @@ import type { IVertexBuffer } from "../../buffers/IVertexBuffer.ts";
 import type { GeometryFormat } from "../../../geometry/GeometryFormat.ts";
 import type { State } from "../../../_export.ts";
 
+
 /**
  * The render pipeline interface.
  * Render pipelines are responsible for defining the rendering process, including the shaders,
  * the vertex buffer layout, the render targets, and the draw calls.
  */
 export interface IRenderPipeline extends IDisposable {
+    
+    /** The id of the render pipeline. */
+    readonly id: number;
 
     /** The lifecycle state. */
     readonly state: State;
