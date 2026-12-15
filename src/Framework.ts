@@ -29,6 +29,7 @@ import {
     type IRenderPipelineFactory,
     type IComputePipelineFactory,
     type ISpriteBatch,
+    type ISpriteBatchDescriptor,
     type ITextureFactory,
     type ITimeManager,
     type ICanvasManager,
@@ -83,6 +84,7 @@ export class Framework implements IFramework {
     private readonly _onInitializeListeners: (() => void)[] = [];
     private readonly _onUpdateListeners: ((gameTime: GameTime) => void)[] = [];
     private readonly _onRenderListeners: (() => void)[] = [];
+    private readonly _onFrameEndListeners: (() => void)[] = [];
 
     private _state = State.CREATED;
     private _configuration: IFrameworkConfiguration;
@@ -139,7 +141,7 @@ export class Framework implements IFramework {
         this.materialFactory = new MaterialFactory(this);
         this.lightsFactory = new WebGlLightsFactory(this);
 
-        this.spriteBatch = new SpriteBatch(this);
+        this.spriteBatch = new SpriteBatch(this, {});
         this.cameraFactory = new CameraFactory(this);
         this.timeManager = new TimeManager();
         this.input = new InputManager(this);
@@ -252,6 +254,22 @@ export class Framework implements IFramework {
     }
 
     /**
+     * @ai-generated
+     * @inheritdoc
+     */
+    public addOnFrameEndListener(event: () => void): void {
+        this._onFrameEndListeners.push(event);
+    }
+
+    /**
+     * @ai-generated
+     * @inheritdoc
+     */
+    public removeOnFrameEndListener(event: () => void): void {
+        Framework._removeListener(this._onFrameEndListeners, event);
+    }
+
+    /**
      * Removes a listener if it is registered. An unknown listener is ignored,
      * instead of `splice(-1, 1)` removing the last registered one.
      */
@@ -328,14 +346,7 @@ export class Framework implements IFramework {
     public readonly input: IInputManager;
 
 
-    /**
-     * Initializes the framework asynchronously and starts the event loop.
-     *
-     * @example
-     * ```ts
-     * await framework.initializeAsync();
-     * ```
-     */
+    /** @inheritDoc */
     public async initializeAsync(): Promise<void> {
 
         await this._graphicsDevice.initializeAsync();
@@ -422,7 +433,9 @@ export class Framework implements IFramework {
                 listener();
             }
 
-            this.spriteBatch.frameEnd();
+            for (const listener of this._onFrameEndListeners) {
+                listener();
+            }
             this.renderer.endRenderPass();
             const computeContext = this._computeContext;
             if (computeContext) {
@@ -433,11 +446,7 @@ export class Framework implements IFramework {
         this.canvasManager.runEventLoop();
     }
 
-    /**
-     * Stops the event loop and disposes the framework's services and GL resources,
-     * including per-framework caches such as the default texture and the shader modules.
-     * A new `Framework` afterwards creates fresh resources on its own context. Calling it twice does nothing.
-     */
+    /** @inheritDoc */
     public dispose(): void {
         if (this._disposed) {
             return;
@@ -455,6 +464,11 @@ export class Framework implements IFramework {
         this._onInitializeListeners.length = 0;
         this._onUpdateListeners.length = 0;
         this._onRenderListeners.length = 0;
+        this._onFrameEndListeners.length = 0;
+
+        if (this.spriteBatch.state === State.INITIALIZED) {
+            this.spriteBatch.dispose();
+        }
 
         // Texture factory before the device.
         this._textureFactory.dispose();
@@ -463,5 +477,12 @@ export class Framework implements IFramework {
         this._renderer?.dispose();
         // Device last.
         this.graphicsDevice.dispose();
+    }
+
+    /** @inheritDoc */
+    public createSpriteBatch(descriptor: ISpriteBatchDescriptor): ISpriteBatch {
+        const spriteBatch = new SpriteBatch(this, descriptor);
+        spriteBatch.initialize();
+        return spriteBatch;
     }
 }

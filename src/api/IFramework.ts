@@ -1,5 +1,5 @@
 import {GpuBackend} from "./gpu/GpuBackend.ts";
-import type { ISpriteBatch } from "./sprites/ISpriteBatch.ts";
+import type { ISpriteBatch, ISpriteBatchDescriptor } from "./sprites/ISpriteBatch.ts";
 import type { IRenderer } from "./gpu/rendering/IRenderer.ts";
 import type { IGraphicsDevice } from "./gpu/IGraphicsDevice.ts";
 import type { IComputeContext } from "./gpu/compute/IComputeContext.ts";
@@ -71,141 +71,120 @@ export class IFrameworkConfiguration {
     gpuBackend?: GpuBackend;
 }
 
-/** The framework interface. */
+/** The framework: owns the GPU device, the factories and the frame loop. */
 export interface IFramework extends IDisposable {
 
-    /** The lifecycle state. */
+    /** The lifecycle state: created, initialized or disposed. */
     readonly state: State;
 
-    /** The image loader. */
+    /** Loads images from URLs. */
     readonly imageLoader: IImageLoader;
 
-    /** The sprite batches. */
+    /** The framework's own sprite batch. Use {@link createSpriteBatch} for one with its own settings. */
     readonly spriteBatch: ISpriteBatch;
 
-    /** The renderer used by the framework. */
+    /** The renderer that owns the back buffer and the render pass. */
     readonly renderer: IRenderer;
 
-    /**
-     * The graphics device.
-     */
+    /** The graphics device for the selected GPU backend. */
     readonly graphicsDevice: IGraphicsDevice;
 
-    /**
-     * The compute context. null on WebGL (compute not supported).
-     */
+    /** The compute context. Null on WebGL, which has no compute shaders. */
     readonly computeContext: IComputeContext | null;
 
     /**
-     * The pipeline factory.
-     * Responsible for creating low-level rendering pipelines.
-     * Pipeline includes everything necessary to render some geometry
-     * and can be thought of as a material or renderer.
+     * Creates render pipelines.
+     * A pipeline holds everything needed to draw some geometry, so it works much like a material.
      */
     readonly renderPipelineFactory: IRenderPipelineFactory;
 
-    /**
-     * The compute pipeline factory.
-     * <code>null</code> if rendering API does not support compute shaders.
-     */
+    /** Creates compute pipelines. Undefined on WebGL, which has no compute shaders. */
     readonly computePipelineFactory?: IComputePipelineFactory;
 
-    /**
-     * The buffer factory, responsible for creating GPU memory buffers.
-     */
+    /** Creates GPU buffers. */
     readonly bufferFactory: IBufferFactory;
 
-    /**
-     * The geometry builder.
-     */
+    /** Builds geometry such as quads, cubes and spheres. */
     readonly geometryBuilder: IGeometryBuilder;
 
-    /** The texture factory. */
+    /** Creates textures. */
     readonly textureFactory: ITextureFactory;
 
-    /** The KTX2 factory. Initialized only if KTX2 is requested or loaded. */
+    /** Creates and transcodes KTX2 textures. Only set when KTX2 is enabled with `useKtx2` or loaded. */
     readonly ktx2Factory?: IKtx2Factory;
 
-    /**
-     * The camera factory.
-     */
+    /** Creates cameras. */
     readonly cameraFactory: ICameraFactory;
 
-    /**
-     * The content manager.
-     */
+    /** Loads content such as shader modules and meshes. */
     readonly content: IContentManager;
 
-    /**
-     * The mesh factory.
-     */
+    /** Creates meshes. */
     readonly meshFactory: IMeshFactory;
 
-    /**
-     * The OBJ loader: `objLoader.loadAsync(path, blinnPhongDescriptor | subMesh => material)`.
-     */
+    /** Loads OBJ models: `objLoader.loadAsync(path, blinnPhongDescriptor | subMesh => material)`. */
     readonly objLoader: ObjLoader;
 
-    /**
-     * The material factory.
-     */
+    /** Creates materials. */
     readonly materialFactory: IMaterialFactory;
 
-    /**
-     * The ambient light factory.
-     */
+    /** Creates lights. */
     readonly lightsFactory: LightsFactory;
 
-    /** The time manager. */
+    /** Tracks frame time and the frame count. */
     readonly timeManager: ITimeManager;
 
-    /** The input manager. */
+    /** Reads keyboard, mouse, gamepad and touch input. */
     readonly input: IInputManager;
 
-    /** The window manager. */
+    /** Runs the event loop on the canvas and reports its resizes. */
     readonly canvasManager: ICanvasManager;
 
-    /** The image processor. */
+    /** Resizes images and generates mipmaps. */
     readonly imageProcessor: IImageProcessor;
 
-    /** The dispatcher which can schedule actions to execute in future frames. */
+    /** Schedules actions to run in later frames. */
     readonly dispatcher: IDispatcher;
 
     /**
-     * Called right after the framework is initialized and before the render loop starts.
-     * Content can be loaded here.
+     * Adds a listener that runs once after the initialized listeners and before the frame loop starts.
+     * Load content here.
      */
     addOnLoadContentListener(event: () => void): void;
 
-    /**
-     * Called right after the framework is initialized and before the render loop starts.
-     * Content can be loaded here.
-     */
+    /** Removes a load content listener. */
     removeOnLoadContentListener(event: () => void): void;
 
-    /** Called when the framework is initialized.*/
+    /** Adds a listener that runs once when the framework is initialized, before the load content listeners. */
     addOnInitializedListener(event: () => void): void;
 
-    /** Called when the framework is initialized.*/
+    /** Removes an initialized listener. */
     removeOnInitializedListener(event: () => void): void;
 
-    /** Called when framework is updated.*/
+    /** Adds a listener that runs every frame before rendering. Put game logic here. */
     addOnUpdateListener(event: (gameTime: GameTime) => void): void;
 
-    /** Called when framework is updated.  */
+    /** Removes an update listener. */
     removeOnUpdateListener(event: (gameTime: GameTime) => void): void;
 
-    /**
-     * Called when the framework is rendered.
-     */
+    /** Adds a listener that runs every frame inside the render pass. Draw here. */
     addOnRenderListener(event: () => void): void;
 
-    /**
-     * Called when the framework is rendered.
-     */
+    /** Removes a render listener. */
     removeOnRenderListener(event: () => void): void;
 
-    /** Initializes the framework asynchronously and starts the event loop. */
+    /** Adds a listener that runs every frame after the render listeners, before the render pass ends. */
+    addOnFrameEndListener(event: () => void): void;
+
+    /** Removes a frame end listener. */
+    removeOnFrameEndListener(event: () => void): void;
+
+    /** Initializes the framework and starts the frame loop. Required for WebGPU. */
     initializeAsync(): Promise<void>;
 
+    /**
+     * Creates and initializes a sprite batch. Dispose it when it's no longer needed.
+     * @param descriptor The sprite batch settings, such as the sampler or a custom pipeline.
+     */
+    createSpriteBatch(descriptor: ISpriteBatchDescriptor): ISpriteBatch;
 }

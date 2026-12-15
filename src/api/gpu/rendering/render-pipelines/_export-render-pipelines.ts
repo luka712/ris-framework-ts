@@ -1,4 +1,6 @@
-export * from "./ISpriteRenderPipeline.ts";
+export * from "./sprite/ISpriteRenderPipeline.ts";
+export * from "./sprite/ISingleChannelSpriteRenderPipeline.ts";
+export * from "./sprite/ITwoChannelSpriteRenderPipeline.ts";
 export * from "./ISkyboxRenderPipeline.ts";
 export * from "./IMainRenderTargetRenderPipeline.ts";
 export * from "./IRenderPipelineFactory.ts";

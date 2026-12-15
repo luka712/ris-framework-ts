@@ -6,23 +6,24 @@ import {
     Color,
     Rect,
     type ISpriteRenderPipeline,
-    type ISpriteBatchPassDescriptor,
+    type ISpriteBatchDescriptor,
+    type IOrthographicCamera,
+    type ISampler,
+    State,
 } from "../index.ts";
 import {SpriteBatchBuffer} from "./SpriteBatchBuffer.ts";
 
 /**
- * A contiguous range of sprites in the shared buffer that share one pipeline.
- * Texture and sampler live on the pipeline — mutating them later would affect
- * every queued command that references the same pipeline instance, so each
- * texture+sampler pair gets its own cached pipeline.
+ * A contiguous range of sprites in the shared buffer that share one pipeline and one texture.
+ * Pending sprites are always flushed with {@link SpriteBatch.end} before another command becomes current.
  */
 interface ISpriteBatchDrawCommand {
 
-    /** Pipeline used for this range (already bound to the correct texture/sampler). */
+    /** Pipeline used for this range. */
     pipeline: ISpriteRenderPipeline;
 
-    /** The pipeline was user-defined. */
-    userDefinedPipeline: boolean;
+    /** The sampler the pipeline was created with, used when the descriptor has no sampler. */
+    defaultSampler: ISampler | undefined;
 
     /** First sprite instance index (inclusive). */
     start: number;
@@ -34,30 +35,41 @@ interface ISpriteBatchDrawCommand {
     skippedFrames: number;
 }
 
-/** Texture is disposed after this many frames. Roughly after 10 minutes if 60 FPS. */
+
+/** A draw command's pipeline is disposed after it goes unused for this many frames. Roughly 10 seconds at 60 FPS. */
 const DISPOSE_AFTER_FRAMES = 600;
 
 /** A sprite batch implementation backed by a single {@link SpriteBatchBuffer}. */
 export class SpriteBatch implements ISpriteBatch {
-    static ZERO_VECTOR = vec2.fromValues(0, 0);
-    static CENTER_VECTOR = vec2.fromValues(0.5, 0.5);
-
     private readonly _tempPosition = vec3.create();
     private readonly _tempSize = vec2.create();
     private readonly _tempSourceRect = new Rect(0, 0, 0, 0);
 
-    private _defaultPipeline: ISpriteRenderPipeline = null!;
+    private _state = State.CREATED;
 
-    private _currentDescriptor: ISpriteBatchPassDescriptor = null!;
-    private _defaultDescriptor: ISpriteBatchPassDescriptor = null!;
+    private _descriptor: ISpriteBatchDescriptor = null!;
 
-    private _drawCommands: Array<ISpriteBatchDrawCommand | null> = [];
-    private _defaultDrawCommand: ISpriteBatchDrawCommand = null!;
-    private _currentDrawCommand: ISpriteBatchDrawCommand = null!;
+    /** Creates a sprite pipeline for a texture. From the descriptor, or the default one. */
+    private _createPipeline: () => ISpriteRenderPipeline = null!;
+
+    /** Draw commands keyed by their texture. */
+    private readonly _drawCommands = new Map<ITexture2D, ISpriteBatchDrawCommand>();
+
+    /** The command that receives sprites. Null until the first sprite of a pass. */
+    private _currentDrawCommand: ISpriteBatchDrawCommand | null = null;
 
     private _instanceCount = 0;
 
     private readonly _buffer: SpriteBatchBuffer;
+
+    private _defaultCamera: IOrthographicCamera | null = null;
+
+    /** Keeps the default camera in sync with the renderer size. */
+    private readonly _onResized = (_: unknown, size: vec2): void => {
+        this._defaultCamera!.right = size[0];
+        this._defaultCamera!.bottom = size[1];
+        this._defaultCamera!.updateBuffers();
+    };
 
     /**
      * The default texture to use for texture-less draw calls.
@@ -65,13 +77,33 @@ export class SpriteBatch implements ISpriteBatch {
      */
     private _defaultTexture: ITexture2D = null!;
 
-    private _userSetPipeline = false;
-
     /**
+     * The constructor.
      * @param _framework The framework.
+     * @param descriptor The sprite batch descriptor.
      */
-    public constructor(private readonly _framework: IFramework) {
+    public constructor(private readonly _framework: IFramework, descriptor: ISpriteBatchDescriptor) {
         this._buffer = new SpriteBatchBuffer(this._framework);
+        this._descriptor = descriptor;
+    }
+
+    /** @inheritdoc */
+    public get state(): State {
+        return this._state;
+    }
+
+    /** Throws unless the sprite batch is initialized. */
+    private _ensureInitialized(method: string): void {
+        if (this._state !== State.INITIALIZED) {
+            throw new Error("SpriteBatch." + method + ": the sprite batch is not initialized (state " + State[this._state] + ").");
+        }
+    }
+
+    /** Throws when a rotation is given, since rotation is not implemented yet. */
+    private _validateRotation(rotation: number): void {
+        if (rotation !== 0) {
+            throw new Error(`SpriteBatch: rotation is not implemented yet; pass 0 (got ${rotation}).`);
+        }
     }
 
     private _validateTexture(texture?: ITexture2D): void {
@@ -80,61 +112,50 @@ export class SpriteBatch implements ISpriteBatch {
         }
     }
 
-
-    /**
-     * Returns a cached pipeline for `texture` + sampler.
-     * Created once per pair — avoids rebuilding a GPU pipeline on every switch,
-     * while keeping texture stable on each queued draw command.
-     */
-    private _getOrCreatePipeline(texture: ITexture2D): ISpriteRenderPipeline {
-
-        let pipeline = this._currentDescriptor.pipeline;
-        const sampler = this._currentDescriptor.sampler;
-        const camera = this._currentDescriptor.camera;
-
-        if (!pipeline || pipeline.spriteTexture !== texture) {
-            pipeline = this._framework.renderPipelineFactory.createSpriteRenderPipeline(
-                this._defaultPipeline.projectionViewBuffer);
-            pipeline.spriteTexture = texture;
-        }
-
-        if (sampler) {
-            pipeline.textureSampler = sampler;
-        }
-
-        if (camera) {
-            pipeline.projectionViewBuffer = camera.projectionViewBuffer;
-        }
-
-        return pipeline;
+    private _assignPipelineProperties(drawCmd: ISpriteBatchDrawCommand, texture: ITexture2D) {
+        const pipeline = drawCmd.pipeline;
+        pipeline.spriteTexture = texture;
+        // Assign the sampler of the descriptor, or the sampler the pipeline was created with.
+        pipeline.textureSampler = this._descriptor.sampler ?? drawCmd.defaultSampler;
     }
 
     /**
-     * Ensures the current draw command matches the pipeline for `texture` + sampler.
-     * Starts a new command when the binding changes.
+     * Makes the draw command for the texture.
+     * When the texture changes, the sprites queued so far are flushed with {@link end}.
+     * Pipelines are cached per texture, so they are not rebuilt on every switch.
      */
-    private _ensureDrawCommand(texture: ITexture2D) {
+    private _ensureDrawCommand(texture: ITexture2D): void {
 
-        const currentPipeline = this._currentDescriptor.pipeline;
-
-        for (const drawCmd of this._drawCommands) {
-            if (drawCmd!.pipeline == currentPipeline) {
-                this._currentDrawCommand = drawCmd!;
-                return;
-            }
+        // If the current draw command matches the texture, do nothing. Otherwise, we have to draw and switch.
+        if (this._currentDrawCommand && this._currentDrawCommand.pipeline.spriteTexture == texture) {
+            return;
         }
 
-        const drawCmd = {
-            pipeline: this._getOrCreatePipeline(texture),
-            start: this._instanceCount,
-            count: 0,
-            userDefinedPipeline: this._userSetPipeline,
-            skippedFrames: 0,
-        };
+        // Draw what was queued with the previous command before anything is re-bound.
+        this.end();
 
+        // Find matching draw command.
+        let drawCmd = this._drawCommands.get(texture);
+
+        if (!drawCmd) {
+            const pipeline = this._createPipeline();
+
+            drawCmd = {
+                pipeline,
+                defaultSampler: pipeline.textureSampler,
+                // Set below for both new and cached commands.
+                start: 0,
+                count: 0,
+                skippedFrames: 0,
+            };
+            this._drawCommands.set(texture, drawCmd);
+        }
+
+        drawCmd.start = this._instanceCount;
+        drawCmd.count = 0;
+        drawCmd.skippedFrames = 0;
+        this._assignPipelineProperties(drawCmd, texture);
         this._currentDrawCommand = drawCmd;
-        this._drawCommands.push(drawCmd);
-        return drawCmd;
     }
 
     private _writeSprite(
@@ -150,52 +171,47 @@ export class SpriteBatch implements ISpriteBatch {
             return;
         }
 
-        this._currentDrawCommand.count++;
+        this._currentDrawCommand!.count++;
         this._instanceCount++;
     }
 
     /** @inheritDoc */
     public initialize(): void {
+        if (this._state !== State.CREATED) {
+            throw new Error("SpriteBatch.initialize: the sprite batch can only be initialized once (state " + State[this._state] + ").");
+        }
+
         this._buffer.initialize();
         this._defaultTexture = this._framework.textureFactory.createEmpty(vec2.fromValues(1, 1), Color.white());
 
-        const defaultCamera = this._framework.cameraFactory.createDefaultOrthographicCamera();
-        this._defaultPipeline = this._framework.renderPipelineFactory.createSpriteRenderPipeline(defaultCamera.projectionViewBuffer);
-        this._defaultDescriptor = {
-            camera: defaultCamera,
-            pipeline: this._defaultPipeline,
-        };
-        this._currentDescriptor = this._defaultDescriptor;
-
-        this._framework.renderer.addOnResizedListener((_, size) => {
-            defaultCamera.right = size[0];
-            defaultCamera.bottom = size[1];
-            defaultCamera.updateBuffers();
-        });
-
-        this._defaultDrawCommand = {
-            userDefinedPipeline: false,
-            skippedFrames: 0,
-            pipeline: this._defaultPipeline,
-            start: 0,
-            count: 0,
+        if(!this._defaultCamera){
+            this._defaultCamera = this._framework.cameraFactory.createDefaultOrthographicCamera();
         }
 
+        // Use the pipeline factory of the descriptor, or the default one.
+        this._createPipeline = this._descriptor.createPipeline ?? (() => {
+            return this._framework.renderPipelineFactory.createSpriteRenderPipeline(this._defaultCamera!.projectionViewBuffer);
+        });
 
-        this._ensureDrawCommand(this._defaultTexture);
+        this._framework.renderer.addOnResizedListener(this._onResized);
+        this._framework.addOnFrameEndListener(this._onFrameEnd);
+
+        this._state = State.INITIALIZED;
     }
 
     /** @inheritDoc */
-    public begin(spriteBatchDescriptor?: ISpriteBatchPassDescriptor): void {
+    public begin(): void {
+        this._ensureInitialized("begin");
         this.end();
 
-        // If pipeline is user-defined, set it.
-        this._userSetPipeline = !!spriteBatchDescriptor?.pipeline;
-        this._currentDescriptor = spriteBatchDescriptor ?? this._defaultDescriptor;
+        // The next sprite looks up its draw command again.
+        this._currentDrawCommand = null;
     }
 
     /** @inheritDoc */
-    public drawRect(drawRect: Rect, color: Color, _rotation = 0, _rotationOrigin?: vec2): void {
+    public drawRect(drawRect: Rect, color: Color, rotation = 0, _rotationOrigin?: vec2): void {
+        this._ensureInitialized("drawRect");
+        this._validateRotation(rotation);
         this._tempPosition[0] = drawRect.x;
         this._tempPosition[1] = drawRect.y;
         this._tempPosition[2] = 0;
@@ -211,12 +227,13 @@ export class SpriteBatch implements ISpriteBatch {
         drawRect: Rect,
         color: Color,
         sourceRect?: Rect,
-        _rotation = 0,
+        rotation = 0,
         _rotationOrigin?: vec2,
         layerDepth = 0): void {
+        this._ensureInitialized("draw");
+        this._validateRotation(rotation);
 
         this._validateTexture(texture);
-        this._ensureDrawCommand(texture);
 
         if (!sourceRect) {
             sourceRect = this._tempSourceRect;
@@ -242,54 +259,72 @@ export class SpriteBatch implements ISpriteBatch {
 
     /** @inheritDoc */
     public end(): void {
+        this._ensureInitialized("end");
 
-        const count = this._currentDrawCommand.count * 6;
+        const drawCmd = this._currentDrawCommand;
+
         // Nothing to draw.
-        if (count === 0) {
+        if (!drawCmd || drawCmd.count === 0) {
             return;
         }
 
-        const start = this._currentDrawCommand.start * 6;
-        const pipeline = this._currentDrawCommand.pipeline;
+        // The buffer upload is in vertices (4 per sprite), rendering is in indices (6 per sprite).
+        this._buffer.applyChanges(drawCmd.start * 4, drawCmd.count * 4);
+        drawCmd.pipeline.render(this._buffer.vertexBuffer, this._buffer.indexBuffer, drawCmd.count * 6, drawCmd.start * 6);
 
-        this._buffer.applyChanges(start, count);
-
-        const vertexBuffer = this._buffer.vertexBuffer;
-        const indexBuffer = this._buffer.indexBuffer;
-        pipeline.render(vertexBuffer, indexBuffer, count, start);
+        // Sprites drawn after this continue behind the ones just drawn.
+        drawCmd.start += drawCmd.count;
+        drawCmd.count = 0;
     }
 
-    /** @inheritDoc */
-    public frameEnd(): void {
+    /** Called by the framework at the end of each frame. */
+    private readonly _onFrameEnd = (): void => {
 
-        let refreshDrawCommands = false;
-        for (let i = 0; i < this._drawCommands.length; i++) {
-            const drawCmd = this._drawCommands[i];
-
-            if (!drawCmd) {
-                continue;
-            }
-
+        for (const [texture, drawCmd] of this._drawCommands) {
             drawCmd.start = 0;
             drawCmd.count = 0;
             drawCmd.skippedFrames++;
 
-            if (!drawCmd.userDefinedPipeline && drawCmd.skippedFrames > DISPOSE_AFTER_FRAMES) {
-                // We can release pipeline if not the default one.
-                if (drawCmd.pipeline !== this._defaultDrawCommand.pipeline) {
-                    drawCmd.pipeline.dispose();
-                    this._drawCommands[i] = null;
-                    refreshDrawCommands = true;
-                }
+            if (drawCmd.skippedFrames > DISPOSE_AFTER_FRAMES) {
+                drawCmd.pipeline.dispose();
+                this._drawCommands.delete(texture);
             }
         }
 
-        // Remove null draw commands
-        if (refreshDrawCommands) {
-            this._drawCommands = this._drawCommands.filter(drawCmd => drawCmd !== null);
-        }
+        // The current command may just have been dropped. The next pass looks it up again.
+        this._currentDrawCommand = null;
 
         this._buffer.resize();
         this._instanceCount = 0;
+    }
+
+    /**
+     * Disposes the cached pipelines, the buffer, the default texture and the default camera, and removes the resize and frame-end listeners.
+     * @ai-generated
+     */
+    public dispose(): void {
+        // Disposing twice does nothing, like the other framework resources.
+        if (this._state === State.DISPOSED) {
+            return;
+        }
+        if (this._state !== State.INITIALIZED) {
+            throw new Error("SpriteBatch.dispose: the sprite batch is not initialized (state " + State[this._state] + ").");
+        }
+
+        for (const drawCmd of this._drawCommands.values()) {
+            drawCmd.pipeline.dispose();
+        }
+        this._drawCommands.clear();
+        this._currentDrawCommand = null;
+
+        this._buffer.dispose();
+        this._defaultTexture.dispose();
+        this._defaultCamera!.dispose();
+        this._defaultCamera = null;
+
+        this._framework.renderer.removeOnResizedListener(this._onResized);
+        this._framework.removeOnFrameEndListener(this._onFrameEnd);
+
+        this._state = State.DISPOSED;
     }
 }
