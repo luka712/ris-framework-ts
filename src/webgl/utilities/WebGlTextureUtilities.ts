@@ -9,6 +9,52 @@ import {WebGlUtilities} from "./WebGlUtilities.ts";
 export class WebGlTextureUtilities {
 
     /**
+     * Returns the pixel type and data view for a texSubImage upload.
+     * Packed 16-bit formats (RGB565, RGBA4, RGB5A1) need their packed type and a Uint16Array;
+     * packed 32-bit formats (RGB10A2, RG11B10F, RGB9E5) need theirs and a Uint32Array.
+     * Image sources and all other formats are uploaded as UNSIGNED_BYTE, as before.
+     * @param gl The WebGL rendering context.
+     * @param textureFormat The texture format.
+     * @param data The mip level data.
+     * @returns The pixel type and the data to pass to texSubImage2D/texSubImage3D.
+     * @throws Error when packed data does not start at an offset aligned to its element size.
+     * @ai-generated
+     */
+    private _getUploadPixels(gl: WebGL2RenderingContext, textureFormat: TextureFormat, data: unknown): { type: number, pixels: any } {
+
+        if (!ArrayBuffer.isView(data)) {
+            return { type: gl.UNSIGNED_BYTE, pixels: data };
+        }
+
+        const view = data as ArrayBufferView;
+        switch (textureFormat) {
+            case TextureFormat.RGB565_UNORM:
+            case TextureFormat.RGBA4_UNORM:
+            case TextureFormat.RGB5A1_UNORM:
+                if (view.byteOffset % 2 !== 0) {
+                    throw new Error("WebGlTextureUtilities: " + textureFormat + " data must start at a 2-byte aligned offset; got byte offset " + view.byteOffset + ".");
+                }
+                return {
+                    type: WebGlConverter.convertToTextureType(gl, textureFormat),
+                    pixels: new Uint16Array(view.buffer, view.byteOffset, Math.floor(view.byteLength / 2)),
+                };
+            case TextureFormat.RGB10A2_UNORM:
+            case TextureFormat.RGB10A2_UINT:
+            case TextureFormat.RG11B10_UFLOAT:
+            case TextureFormat.RGB9E5_UFLOAT:
+                if (view.byteOffset % 4 !== 0) {
+                    throw new Error("WebGlTextureUtilities: " + textureFormat + " data must start at a 4-byte aligned offset; got byte offset " + view.byteOffset + ".");
+                }
+                return {
+                    type: WebGlConverter.convertToTextureType(gl, textureFormat),
+                    pixels: new Uint32Array(view.buffer, view.byteOffset, Math.floor(view.byteLength / 4)),
+                };
+            default:
+                return { type: gl.UNSIGNED_BYTE, pixels: data };
+        }
+    }
+
+    /**
      * Creates a 2D texture.
      * @param gl The WebGL rendering context.
      * @param width The width of the texture.
@@ -64,11 +110,12 @@ export class WebGlTextureUtilities {
                 const levelHeight = Math.max(1, height >> i);
 
                 if (mipLevelData) {
+                    const upload = this._getUploadPixels(gl, textureFormat, mipLevelData);
                     gl.texSubImage2D(gl.TEXTURE_2D,
                         i,
                         0, 0,
                         levelWidth, levelHeight,
-                        format, gl.UNSIGNED_BYTE, mipLevelData as any);
+                        format, upload.type, upload.pixels);
                 }
             }
         }
@@ -260,12 +307,13 @@ export class WebGlTextureUtilities {
                     const levelHeight = Math.max(1, height >> mipLevel);
 
                     if (mipLevelData) {
+                        const upload = this._getUploadPixels(gl, textureFormat, mipLevelData);
                         gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,
                             mipLevel,
                             0, 0, layer,
                             levelWidth, levelHeight,
                             1,
-                            format, gl.UNSIGNED_BYTE, mipLevelData as any);
+                            format, upload.type, upload.pixels);
                     }
                 }
             }
@@ -485,12 +533,18 @@ export class WebGlTextureUtilities {
                 const levelSize = Math.max(1, width >> i);
 
                 if (mipLevelData) {
-                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.positiveX);
-                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_X, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.negativeX);
-                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Y, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.positiveY);
-                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.negativeY);
-                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Z, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.positiveZ);
-                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, i, 0, 0, levelSize, levelSize, format, gl.UNSIGNED_BYTE, mipLevelData.negativeZ);
+                    const uploadPositiveX = this._getUploadPixels(gl, textureFormat, mipLevelData.positiveX);
+                    const uploadNegativeX = this._getUploadPixels(gl, textureFormat, mipLevelData.negativeX);
+                    const uploadPositiveY = this._getUploadPixels(gl, textureFormat, mipLevelData.positiveY);
+                    const uploadNegativeY = this._getUploadPixels(gl, textureFormat, mipLevelData.negativeY);
+                    const uploadPositiveZ = this._getUploadPixels(gl, textureFormat, mipLevelData.positiveZ);
+                    const uploadNegativeZ = this._getUploadPixels(gl, textureFormat, mipLevelData.negativeZ);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X, i, 0, 0, levelSize, levelSize, format, uploadPositiveX.type, uploadPositiveX.pixels);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_X, i, 0, 0, levelSize, levelSize, format, uploadNegativeX.type, uploadNegativeX.pixels);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Y, i, 0, 0, levelSize, levelSize, format, uploadPositiveY.type, uploadPositiveY.pixels);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Y, i, 0, 0, levelSize, levelSize, format, uploadNegativeY.type, uploadNegativeY.pixels);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_Z, i, 0, 0, levelSize, levelSize, format, uploadPositiveZ.type, uploadPositiveZ.pixels);
+                    gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_NEGATIVE_Z, i, 0, 0, levelSize, levelSize, format, uploadNegativeZ.type, uploadNegativeZ.pixels);
                 }
             }
         }

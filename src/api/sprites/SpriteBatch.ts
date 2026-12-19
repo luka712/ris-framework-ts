@@ -9,6 +9,7 @@ import {
     type ISpriteBatchDescriptor,
     type IOrthographicCamera,
     type ISampler,
+    type IUniformBuffer,
     State,
 } from "../index.ts";
 import {SpriteBatchBuffer} from "./SpriteBatchBuffer.ts";
@@ -62,7 +63,18 @@ export class SpriteBatch implements ISpriteBatch {
 
     private readonly _buffer: SpriteBatchBuffer;
 
+    /**
+     * The default camera to use.
+     * If a projection view descriptor is provided, it overrides the default camera, and it is never created.
+     */
     private _defaultCamera: IOrthographicCamera | null = null;
+
+    /**
+     * The projection view buffer to use for the sprite batch.
+     * It can be provided by the descriptor or created from the default camera.
+     * If provided, it overrides the default camera.
+     */
+    private _projectionViewBuffer: IUniformBuffer | null = null;
 
     /** Keeps the default camera in sync with the renderer size. */
     private readonly _onResized = (_: unknown, size: vec2): void => {
@@ -183,17 +195,21 @@ export class SpriteBatch implements ISpriteBatch {
 
         this._buffer.initialize();
         this._defaultTexture = this._framework.textureFactory.createEmpty(vec2.fromValues(1, 1), Color.white());
+        this._projectionViewBuffer = this._descriptor.projectionViewBuffer ?? null;
 
-        if(!this._defaultCamera){
+        if(!this._projectionViewBuffer){
             this._defaultCamera = this._framework.cameraFactory.createDefaultOrthographicCamera();
+            this._projectionViewBuffer = this._defaultCamera.projectionViewBuffer;
+
+            // Only the default camera follows the renderer size.
+            this._framework.renderer.addOnResizedListener(this._onResized);
         }
 
         // Use the pipeline factory of the descriptor, or the default one.
         this._createPipeline = this._descriptor.createPipeline ?? (() => {
-            return this._framework.renderPipelineFactory.createSpriteRenderPipeline(this._defaultCamera!.projectionViewBuffer);
+            return this._framework.renderPipelineFactory.createSpriteRenderPipeline(this._projectionViewBuffer!);
         });
 
-        this._framework.renderer.addOnResizedListener(this._onResized);
         this._framework.addOnFrameEndListener(this._onFrameEnd);
 
         this._state = State.INITIALIZED;
@@ -319,10 +335,12 @@ export class SpriteBatch implements ISpriteBatch {
 
         this._buffer.dispose();
         this._defaultTexture.dispose();
-        this._defaultCamera!.dispose();
-        this._defaultCamera = null;
-
-        this._framework.renderer.removeOnResizedListener(this._onResized);
+        // A given projection view buffer belongs to the caller, so only the default camera is disposed.
+        if (this._defaultCamera) {
+            this._defaultCamera.dispose();
+            this._defaultCamera = null;
+            this._framework.renderer.removeOnResizedListener(this._onResized);
+        }
         this._framework.removeOnFrameEndListener(this._onFrameEnd);
 
         this._state = State.DISPOSED;

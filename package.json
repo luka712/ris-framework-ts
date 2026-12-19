@@ -2,6 +2,7 @@
   "name": "ris-framework",
   "version": "0.5.0",
   "license": "Apache-2.0",
+  "funding": "https://buymeacoffee.com/lerkapic",
   "repository": {
     "type": "git",
     "url": "https://github.com/luka712/ris-framework-ts"
@@ -38,7 +39,7 @@
   },
   "dependencies": {
     "gl-matrix": "^3.4.4",
-    "ris-ktx2": "file:../ris-ktx2-ts"
+    "ris-ktx2": "^0.5.0"
   },
   "files": [
     "dist",

@@ -1,6 +1,10 @@
-import {TextureFormat} from "./TextureFormat.ts";
+import {TextureFormat} from "../gpu/texture/TextureFormat.ts";
 import {KtxTranscodeFormat, TextureFormatInfo, VkFormat} from "ris-ktx2";
-import {AlignUtilities} from "../../utilities/AlignUtilities.ts";
+import {AlignUtilities} from "./AlignUtilities.ts";
+import {ColorSpace} from "../gpu/enums.ts";
+
+/** Color channel layout of a texture format. */
+export type TextureChannelLayout = "rgba" | "rgb" | "rg" | "r" | "other";
 
 /**
  * The texture utilities.
@@ -401,6 +405,11 @@ export class TextureUtilities {
         [TextureFormat.BC3_RGBA_UNORM_SRGB]: KtxTranscodeFormat.BC3_RGBA,
         [TextureFormat.BC7_RGBA_UNORM_SRGB]: KtxTranscodeFormat.BC7_RGBA,
         [TextureFormat.ETC2_RGBA8_UNORM_SRGB]: KtxTranscodeFormat.ETC2_RGBA,
+        // RGB (opaque) targets
+        [TextureFormat.BC1_RGB_UNORM]: KtxTranscodeFormat.BC1_RGB,
+        [TextureFormat.BC1_RGB_UNORM_SRGB]: KtxTranscodeFormat.BC1_RGB,
+        [TextureFormat.ETC2_RGB8_UNORM]: KtxTranscodeFormat.ETC1_RGB,
+        [TextureFormat.ETC2_RGB8_UNORM_SRGB]: KtxTranscodeFormat.ETC1_RGB,
         // One and two channel
         [TextureFormat.BC4_R_UNORM]: KtxTranscodeFormat.BC4_R,
         [TextureFormat.BC5_RG_UNORM]: KtxTranscodeFormat.BC5_RG,
@@ -437,6 +446,230 @@ export class TextureUtilities {
     /** Every sRGB format. */
     private static readonly _srgbFormats: TextureFormat[] = Object.values(TextureUtilities._srgbVariant);
 
+    /** Channel layout of every format. */
+    private static readonly _channelLayout: Record<TextureFormat, TextureChannelLayout> = {
+        [TextureFormat.UNDEFINED]: "other",
+        [TextureFormat.RGBA8_UNORM]: "rgba",
+        [TextureFormat.RGBA8_UNORM_SRGB]: "rgba",
+        [TextureFormat.R8_UNORM]: "r",
+        [TextureFormat.RG8_UNORM]: "rg",
+        [TextureFormat.DEPTH24_PLUS_STENCIL8]: "other",
+        [TextureFormat.DEPTH32_FLOAT]: "other",
+        [TextureFormat.R32_FLOAT]: "r",
+        [TextureFormat.R32_TYPELESS]: "r",
+        [TextureFormat.BC7_RGBA_UNORM]: "rgba",
+        [TextureFormat.BC3_RGBA_UNORM]: "rgba",
+        [TextureFormat.ETC2_RGBA8_UNORM]: "rgba",
+        [TextureFormat.BC7_RGBA_UNORM_SRGB]: "rgba",
+        [TextureFormat.BC3_RGBA_UNORM_SRGB]: "rgba",
+        [TextureFormat.BC1_RGB_UNORM]: "rgb",
+        [TextureFormat.BC1_RGB_UNORM_SRGB]: "rgb",
+        [TextureFormat.BC4_R_UNORM]: "r",
+        [TextureFormat.BC5_RG_UNORM]: "rg",
+        [TextureFormat.ETC2_RGBA8_UNORM_SRGB]: "rgba",
+        [TextureFormat.ETC2_RGB8_UNORM]: "rgb",
+        [TextureFormat.ETC2_RGB8_UNORM_SRGB]: "rgb",
+        [TextureFormat.EAC_R11_UNORM]: "r",
+        [TextureFormat.EAC_RG11_UNORM]: "rg",
+        [TextureFormat.ASTC_4X4_UNORM]: "rgba",
+        [TextureFormat.ASTC_4X4_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_5X4_UNORM]: "rgba",
+        [TextureFormat.ASTC_5X4_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_5X5_UNORM]: "rgba",
+        [TextureFormat.ASTC_5X5_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_6X5_UNORM]: "rgba",
+        [TextureFormat.ASTC_6X5_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_6X6_UNORM]: "rgba",
+        [TextureFormat.ASTC_6X6_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_8X5_UNORM]: "rgba",
+        [TextureFormat.ASTC_8X5_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_8X6_UNORM]: "rgba",
+        [TextureFormat.ASTC_8X6_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_8X8_UNORM]: "rgba",
+        [TextureFormat.ASTC_8X8_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_10X5_UNORM]: "rgba",
+        [TextureFormat.ASTC_10X5_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_10X6_UNORM]: "rgba",
+        [TextureFormat.ASTC_10X6_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_10X8_UNORM]: "rgba",
+        [TextureFormat.ASTC_10X8_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_10X10_UNORM]: "rgba",
+        [TextureFormat.ASTC_10X10_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_12X10_UNORM]: "rgba",
+        [TextureFormat.ASTC_12X10_UNORM_SRGB]: "rgba",
+        [TextureFormat.ASTC_12X12_UNORM]: "rgba",
+        [TextureFormat.ASTC_12X12_UNORM_SRGB]: "rgba",
+        [TextureFormat.PVRTC1_RGBA_4BPP_UNORM]: "rgba",
+        [TextureFormat.PVRTC1_RGB_4BPP_UNORM]: "rgb",
+        [TextureFormat.PVRTC1_RGBA_2BPP_UNORM]: "rgba",
+        [TextureFormat.PVRTC1_RGB_2BPP_UNORM]: "rgb",
+        [TextureFormat.R8_SNORM]: "r",
+        [TextureFormat.R8_UINT]: "r",
+        [TextureFormat.R8_SINT]: "r",
+        [TextureFormat.RG8_SNORM]: "rg",
+        [TextureFormat.RG8_UINT]: "rg",
+        [TextureFormat.RG8_SINT]: "rg",
+        [TextureFormat.RGBA8_SNORM]: "rgba",
+        [TextureFormat.RGBA8_UINT]: "rgba",
+        [TextureFormat.RGBA8_SINT]: "rgba",
+        [TextureFormat.BGRA8_UNORM]: "rgba",
+        [TextureFormat.BGRA8_UNORM_SRGB]: "rgba",
+        [TextureFormat.R16_UINT]: "r",
+        [TextureFormat.R16_SINT]: "r",
+        [TextureFormat.R16_FLOAT]: "r",
+        [TextureFormat.RG16_UINT]: "rg",
+        [TextureFormat.RG16_SINT]: "rg",
+        [TextureFormat.RG16_FLOAT]: "rg",
+        [TextureFormat.RGBA16_UINT]: "rgba",
+        [TextureFormat.RGBA16_SINT]: "rgba",
+        [TextureFormat.RGBA16_FLOAT]: "rgba",
+        [TextureFormat.R32_UINT]: "r",
+        [TextureFormat.R32_SINT]: "r",
+        [TextureFormat.RG32_UINT]: "rg",
+        [TextureFormat.RG32_SINT]: "rg",
+        [TextureFormat.RG32_FLOAT]: "rg",
+        [TextureFormat.RGBA32_UINT]: "rgba",
+        [TextureFormat.RGBA32_SINT]: "rgba",
+        [TextureFormat.RGBA32_FLOAT]: "rgba",
+        [TextureFormat.RGB10A2_UNORM]: "rgba",
+        [TextureFormat.RGB10A2_UINT]: "rgba",
+        [TextureFormat.RG11B10_UFLOAT]: "rgb",
+        [TextureFormat.RGB9E5_UFLOAT]: "rgb",
+        [TextureFormat.RGB8_UNORM]: "rgb",
+        [TextureFormat.RGB8_UNORM_SRGB]: "rgb",
+        [TextureFormat.RGB8_SNORM]: "rgb",
+        [TextureFormat.RGB8_UINT]: "rgb",
+        [TextureFormat.RGB8_SINT]: "rgb",
+        [TextureFormat.RGB16_UINT]: "rgb",
+        [TextureFormat.RGB16_SINT]: "rgb",
+        [TextureFormat.RGB16_FLOAT]: "rgb",
+        [TextureFormat.RGB32_UINT]: "rgb",
+        [TextureFormat.RGB32_SINT]: "rgb",
+        [TextureFormat.RGB32_FLOAT]: "rgb",
+        [TextureFormat.RGB565_UNORM]: "rgb",
+        [TextureFormat.RGBA4_UNORM]: "rgba",
+        [TextureFormat.RGB5A1_UNORM]: "rgba",
+        [TextureFormat.BC1_RGBA_UNORM]: "rgba",
+        [TextureFormat.BC1_RGBA_UNORM_SRGB]: "rgba",
+        [TextureFormat.BC2_RGBA_UNORM]: "rgba",
+        [TextureFormat.BC2_RGBA_UNORM_SRGB]: "rgba",
+        [TextureFormat.BC4_R_SNORM]: "r",
+        [TextureFormat.BC5_RG_SNORM]: "rg",
+        [TextureFormat.BC6H_RGB_UFLOAT]: "rgb",
+        [TextureFormat.BC6H_RGB_FLOAT]: "rgb",
+        [TextureFormat.ETC2_RGB8A1_UNORM]: "rgba",
+        [TextureFormat.ETC2_RGB8A1_UNORM_SRGB]: "rgba",
+        [TextureFormat.EAC_R11_SNORM]: "r",
+        [TextureFormat.EAC_RG11_SNORM]: "rg",
+    };
+
+    /** Channel count of each layout. */
+    private static readonly _layoutChannelCount: Record<TextureChannelLayout, number> = {
+        rgba: 4, rgb: 3, rg: 2, r: 1, other: 0,
+    };
+
+    /** Formats whose mipmaps the WebGL and WebGPU backends can generate. */
+    private static readonly _mipmapGenerationFormats: TextureFormat[] = [
+        TextureFormat.RGBA8_UNORM,
+        TextureFormat.RGBA8_UNORM_SRGB,
+    ];
+
+    /** ASTC format → block size in texels. */
+    private static readonly _astcBlockSize: { [key: string]: { width: number; height: number } } = {
+        [TextureFormat.ASTC_4X4_UNORM]: { width: 4, height: 4 },
+        [TextureFormat.ASTC_4X4_UNORM_SRGB]: { width: 4, height: 4 },
+        [TextureFormat.ASTC_5X4_UNORM]: { width: 5, height: 4 },
+        [TextureFormat.ASTC_5X4_UNORM_SRGB]: { width: 5, height: 4 },
+        [TextureFormat.ASTC_5X5_UNORM]: { width: 5, height: 5 },
+        [TextureFormat.ASTC_5X5_UNORM_SRGB]: { width: 5, height: 5 },
+        [TextureFormat.ASTC_6X5_UNORM]: { width: 6, height: 5 },
+        [TextureFormat.ASTC_6X5_UNORM_SRGB]: { width: 6, height: 5 },
+        [TextureFormat.ASTC_6X6_UNORM]: { width: 6, height: 6 },
+        [TextureFormat.ASTC_6X6_UNORM_SRGB]: { width: 6, height: 6 },
+        [TextureFormat.ASTC_8X5_UNORM]: { width: 8, height: 5 },
+        [TextureFormat.ASTC_8X5_UNORM_SRGB]: { width: 8, height: 5 },
+        [TextureFormat.ASTC_8X6_UNORM]: { width: 8, height: 6 },
+        [TextureFormat.ASTC_8X6_UNORM_SRGB]: { width: 8, height: 6 },
+        [TextureFormat.ASTC_8X8_UNORM]: { width: 8, height: 8 },
+        [TextureFormat.ASTC_8X8_UNORM_SRGB]: { width: 8, height: 8 },
+        [TextureFormat.ASTC_10X5_UNORM]: { width: 10, height: 5 },
+        [TextureFormat.ASTC_10X5_UNORM_SRGB]: { width: 10, height: 5 },
+        [TextureFormat.ASTC_10X6_UNORM]: { width: 10, height: 6 },
+        [TextureFormat.ASTC_10X6_UNORM_SRGB]: { width: 10, height: 6 },
+        [TextureFormat.ASTC_10X8_UNORM]: { width: 10, height: 8 },
+        [TextureFormat.ASTC_10X8_UNORM_SRGB]: { width: 10, height: 8 },
+        [TextureFormat.ASTC_10X10_UNORM]: { width: 10, height: 10 },
+        [TextureFormat.ASTC_10X10_UNORM_SRGB]: { width: 10, height: 10 },
+        [TextureFormat.ASTC_12X10_UNORM]: { width: 12, height: 10 },
+        [TextureFormat.ASTC_12X10_UNORM_SRGB]: { width: 12, height: 10 },
+        [TextureFormat.ASTC_12X12_UNORM]: { width: 12, height: 12 },
+        [TextureFormat.ASTC_12X12_UNORM_SRGB]: { width: 12, height: 12 },
+    };
+
+    /** ASTC VkFormat (LDR UNORM/SRGB and HDR SFLOAT) → block size in texels. */
+    private static readonly _astcVkBlockSize: { [key: number]: { width: number; height: number } } = {
+        [VkFormat.ASTC_4X4_UNORM_BLOCK]: { width: 4, height: 4 },
+        [VkFormat.ASTC_4X4_SRGB_BLOCK]: { width: 4, height: 4 },
+        [VkFormat.ASTC_4X4_SFLOAT_BLOCK]: { width: 4, height: 4 },
+        [VkFormat.ASTC_5X4_UNORM_BLOCK]: { width: 5, height: 4 },
+        [VkFormat.ASTC_5X4_SRGB_BLOCK]: { width: 5, height: 4 },
+        [VkFormat.ASTC_5X4_SFLOAT_BLOCK]: { width: 5, height: 4 },
+        [VkFormat.ASTC_5X5_UNORM_BLOCK]: { width: 5, height: 5 },
+        [VkFormat.ASTC_5X5_SRGB_BLOCK]: { width: 5, height: 5 },
+        [VkFormat.ASTC_5X5_SFLOAT_BLOCK]: { width: 5, height: 5 },
+        [VkFormat.ASTC_6X5_UNORM_BLOCK]: { width: 6, height: 5 },
+        [VkFormat.ASTC_6X5_SRGB_BLOCK]: { width: 6, height: 5 },
+        [VkFormat.ASTC_6X5_SFLOAT_BLOCK]: { width: 6, height: 5 },
+        [VkFormat.ASTC_6X6_UNORM_BLOCK]: { width: 6, height: 6 },
+        [VkFormat.ASTC_6X6_SRGB_BLOCK]: { width: 6, height: 6 },
+        [VkFormat.ASTC_6X6_SFLOAT_BLOCK]: { width: 6, height: 6 },
+        [VkFormat.ASTC_8X5_UNORM_BLOCK]: { width: 8, height: 5 },
+        [VkFormat.ASTC_8X5_SRGB_BLOCK]: { width: 8, height: 5 },
+        [VkFormat.ASTC_8X5_SFLOAT_BLOCK]: { width: 8, height: 5 },
+        [VkFormat.ASTC_8X6_UNORM_BLOCK]: { width: 8, height: 6 },
+        [VkFormat.ASTC_8X6_SRGB_BLOCK]: { width: 8, height: 6 },
+        [VkFormat.ASTC_8X6_SFLOAT_BLOCK]: { width: 8, height: 6 },
+        [VkFormat.ASTC_8X8_UNORM_BLOCK]: { width: 8, height: 8 },
+        [VkFormat.ASTC_8X8_SRGB_BLOCK]: { width: 8, height: 8 },
+        [VkFormat.ASTC_8X8_SFLOAT_BLOCK]: { width: 8, height: 8 },
+        [VkFormat.ASTC_10X5_UNORM_BLOCK]: { width: 10, height: 5 },
+        [VkFormat.ASTC_10X5_SRGB_BLOCK]: { width: 10, height: 5 },
+        [VkFormat.ASTC_10X5_SFLOAT_BLOCK]: { width: 10, height: 5 },
+        [VkFormat.ASTC_10X6_UNORM_BLOCK]: { width: 10, height: 6 },
+        [VkFormat.ASTC_10X6_SRGB_BLOCK]: { width: 10, height: 6 },
+        [VkFormat.ASTC_10X6_SFLOAT_BLOCK]: { width: 10, height: 6 },
+        [VkFormat.ASTC_10X8_UNORM_BLOCK]: { width: 10, height: 8 },
+        [VkFormat.ASTC_10X8_SRGB_BLOCK]: { width: 10, height: 8 },
+        [VkFormat.ASTC_10X8_SFLOAT_BLOCK]: { width: 10, height: 8 },
+        [VkFormat.ASTC_10X10_UNORM_BLOCK]: { width: 10, height: 10 },
+        [VkFormat.ASTC_10X10_SRGB_BLOCK]: { width: 10, height: 10 },
+        [VkFormat.ASTC_10X10_SFLOAT_BLOCK]: { width: 10, height: 10 },
+        [VkFormat.ASTC_12X10_UNORM_BLOCK]: { width: 12, height: 10 },
+        [VkFormat.ASTC_12X10_SRGB_BLOCK]: { width: 12, height: 10 },
+        [VkFormat.ASTC_12X10_SFLOAT_BLOCK]: { width: 12, height: 10 },
+        [VkFormat.ASTC_12X12_UNORM_BLOCK]: { width: 12, height: 12 },
+        [VkFormat.ASTC_12X12_SRGB_BLOCK]: { width: 12, height: 12 },
+        [VkFormat.ASTC_12X12_SFLOAT_BLOCK]: { width: 12, height: 12 },
+    };
+
+    /** ASTC HDR (SFLOAT) VkFormats. */
+    private static readonly _astcHdrVkFormats: number[] = [
+        VkFormat.ASTC_4X4_SFLOAT_BLOCK,
+        VkFormat.ASTC_5X4_SFLOAT_BLOCK,
+        VkFormat.ASTC_5X5_SFLOAT_BLOCK,
+        VkFormat.ASTC_6X5_SFLOAT_BLOCK,
+        VkFormat.ASTC_6X6_SFLOAT_BLOCK,
+        VkFormat.ASTC_8X5_SFLOAT_BLOCK,
+        VkFormat.ASTC_8X6_SFLOAT_BLOCK,
+        VkFormat.ASTC_8X8_SFLOAT_BLOCK,
+        VkFormat.ASTC_10X5_SFLOAT_BLOCK,
+        VkFormat.ASTC_10X6_SFLOAT_BLOCK,
+        VkFormat.ASTC_10X8_SFLOAT_BLOCK,
+        VkFormat.ASTC_10X10_SFLOAT_BLOCK,
+        VkFormat.ASTC_12X10_SFLOAT_BLOCK,
+        VkFormat.ASTC_12X12_SFLOAT_BLOCK,
+    ];
+
     /**
      * Checks whether a format is one of the PVRTC 1 formats.
      * WebGL only allows them on `TEXTURE_2D`, and they need power-of-two square sizes.
@@ -468,6 +701,25 @@ export class TextureUtilities {
      */
     public static mipLevels(width: number, height: number): number {
         return Math.floor(Math.log2(Math.max(width, height))) + 1;
+    }
+
+    /**
+     * Gets the number of mip levels, base included, halving the smaller side with `floor`
+     * until it is at or below `minSize`. Returns `1` for non-positive or invalid sizes.
+     * @param width The width.
+     * @param height The height.
+     * @param minSize The size at which the chain stops. `4` for Basis block formats, `1` otherwise.
+     * @returns The number of mip levels.
+     * @ai-generated
+     */
+    public static mipLevelCount(width: number, height: number, minSize: number = 1): number {
+        let size = Math.floor(Math.min(width, height));
+        let levels = 1;
+        while (size > minSize) {
+            size = Math.floor(size / 2);
+            levels++;
+        }
+        return levels;
     }
 
     /**
@@ -542,7 +794,8 @@ export class TextureUtilities {
      */
     public static convertTextureFormatToKtxTranscodeFormat(textureFormat: TextureFormat): KtxTranscodeFormat {
         const format = this._mapTextureFormatKtxTranscodeFormat[textureFormat];
-        if (!format) {
+        // ETC1_RGB is 0, so only a missing entry counts as unmapped.
+        if (format === undefined) {
             throw new Error(`TextureUtilities.convertTextureFormatToKtxTranscodeFormat: Not implemented: ${textureFormat} (not a KTX2 transcode target).`);
         }
         return format;
@@ -587,5 +840,104 @@ export class TextureUtilities {
      */
     public static isSrgbFormat(textureFormat: TextureFormat) : boolean {
         return this._srgbFormats.includes(textureFormat);
+    }
+    /**
+     * Gets the channel layout of a format.
+     * @param format The texture format.
+     * @returns The layout; `"other"` for depth, stencil and undefined.
+     * @ai-generated
+     */
+    public static channelLayout(format: TextureFormat): TextureChannelLayout {
+        const layout = this._channelLayout[format];
+        if (layout === undefined) {
+            throw new Error(`TextureUtilities.channelLayout: unknown texture format '${format}'.`);
+        }
+        return layout;
+    }
+
+    /**
+     * Gets the number of color channels of a format.
+     * @param format The texture format.
+     * @returns 4, 3, 2 or 1; 0 for depth, stencil and undefined.
+     * @ai-generated
+     */
+    public static channelCount(format: TextureFormat): number {
+        return this._layoutChannelCount[this.channelLayout(format)];
+    }
+
+    /**
+     * Checks whether a format is part of an sRGB/linear pair. True for both sides of the pair.
+     * @param format The texture format.
+     * @ai-generated
+     */
+    public static hasSrgbVariant(format: TextureFormat): boolean {
+        return this._srgbVariant[format] !== undefined || this._linearVariant[format] !== undefined;
+    }
+
+    /**
+     * Gets the variant of a format for a color space.
+     * @param format The texture format.
+     * @param colorSpace The color space.
+     * @returns The sRGB or linear variant, or the format itself if it has no variant.
+     * @ai-generated
+     */
+    public static forColorSpace(format: TextureFormat, colorSpace: ColorSpace): TextureFormat {
+        switch (colorSpace) {
+            case ColorSpace.SRGB:
+                return this.convertToSrgbVariant(format);
+            case ColorSpace.LINEAR:
+                return this.convertToLinearVariant(format);
+            default:
+                throw new Error(`TextureUtilities.forColorSpace: unknown color space '${colorSpace}'.`);
+        }
+    }
+
+    /**
+     * Gets the color space of a format.
+     * @param format The texture format.
+     * @returns `ColorSpace.SRGB` for sRGB formats, otherwise `ColorSpace.LINEAR`.
+     * @ai-generated
+     */
+    public static colorSpaceOfFormat(format: TextureFormat): ColorSpace {
+        return this.isSrgbFormat(format) ? ColorSpace.SRGB : ColorSpace.LINEAR;
+    }
+
+    /**
+     * Checks whether the framework can generate mipmaps for a format.
+     * @param format The texture format.
+     * @returns True for `RGBA8_UNORM` and `RGBA8_UNORM_SRGB`.
+     * @ai-generated
+     */
+    public static supportsMipmapGeneration(format: TextureFormat): boolean {
+        return this._mipmapGenerationFormats.includes(format);
+    }
+
+    /**
+     * Checks whether a format is an ASTC format.
+     * @param format The texture format.
+     * @ai-generated
+     */
+    public static isAstcFormat(format: TextureFormat): boolean {
+        return this._astcBlockSize[format] !== undefined;
+    }
+
+    /**
+     * Gets the ASTC block size of a {@link TextureFormat} or a ris-ktx2 `VkFormat` (LDR and HDR).
+     * @param format The texture format or VkFormat number.
+     * @returns The block size, or null if the format is not ASTC.
+     * @ai-generated
+     */
+    public static astcBlockSize(format: TextureFormat | number): { width: number; height: number } | null {
+        const size = typeof format === "number" ? this._astcVkBlockSize[format] : this._astcBlockSize[format];
+        return size ? { ...size } : null;
+    }
+
+    /**
+     * Checks whether a ris-ktx2 `VkFormat` is an ASTC HDR (SFLOAT) format.
+     * @param vkFormat The VkFormat number.
+     * @ai-generated
+     */
+    public static isAstcHdr(vkFormat: number): boolean {
+        return this._astcHdrVkFormats.includes(vkFormat);
     }
 }

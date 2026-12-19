@@ -5,20 +5,21 @@ import type {TextureFormat} from "../_export";
  */
 export interface IGraphicsDeviceFeatures {
 
-    /**
-     * Supports S3TC / DXT (BC1–BC3) texture compression.
-     */
+    /** Supports S3TC / DXT (BC1–BC3) texture compression. */
     readonly supportsTextureCompressionS3TC: boolean;
 
     /**
-     * Supports the sRGB variants of S3TC / DXT (BC1–BC3).
+     * Supports the sRGB variants of S3TC / DXT (BC1 - BC3).
      * In WebGL2 this needs WEBGL_compressed_texture_s3tc_srgb; in WebGPU it is part of texture-compression-bc.
      */
     readonly supportsTextureCompressionS3TCSrgb: boolean;
 
     /**
-     * Supports full Block Compression (BC1–BC7) textures.
-     * Includes S3TC (BC1–BC3) plus BC4–BC7.
+     * Supports the complete BC texture compression family (BC1 - BC7).
+     * Includes S3TC (BC1 - BC3), RGTC (BC4 - BC5), and BPTC (BC6H - BC7).
+     *
+     * WebGL2: requires S3TC, RGTC, and BPTC extensions.
+     * WebGPU: requires texture-compression-bc.
      */
     readonly supportsTextureCompressionBC: boolean;
 
@@ -28,9 +29,7 @@ export interface IGraphicsDeviceFeatures {
      */
     readonly supportsTextureCompressionRGTC: boolean;
 
-    /**
-     * Supports ETC2 / EAC texture compression (OpenGL/ES and Vulkan standard).
-     */
+    /** Supports ETC2 / EAC texture compression (OpenGL/ES and Vulkan standard). */
     readonly supportsTextureCompressionETC2: boolean;
 
     /**
@@ -60,7 +59,7 @@ export interface IGraphicsDeviceFeatures {
     readonly supportsComputePipeline: boolean;
 
     /**
-     * Checks if this graphics device supports given texture format.
+     * Checks if this graphics device supports a given texture format.
      * @param format The texture format.
      * @returns True if the format can be used to create textures on this device.
      */

@@ -1,5 +1,6 @@
 import {GpuBackend} from "./gpu/GpuBackend.ts";
-import type { ISpriteBatch, ISpriteBatchDescriptor } from "./sprites/ISpriteBatch.ts";
+import type { ISpriteBatch } from "./sprites/ISpriteBatch.ts";
+import type { ISpriteBatchDescriptor } from "./sprites/ISpriteBatchDescriptor.ts";
 import type { IRenderer } from "./gpu/rendering/IRenderer.ts";
 import type { IGraphicsDevice } from "./gpu/IGraphicsDevice.ts";
 import type { IComputeContext } from "./gpu/compute/IComputeContext.ts";
