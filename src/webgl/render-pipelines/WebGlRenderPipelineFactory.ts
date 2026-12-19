@@ -1,12 +1,16 @@
 import { WebGlMainRenderTargetRenderPipeline } from "./WebGlMainRenderTargetRenderPipeline.ts";
 import { WebGlSpriteRenderPipeline } from "./sprite/WebGlSpriteRenderPipeline.ts";
+import { WebGlSingleChannelSpriteRenderPipeline } from "./sprite/WebGlSingleChannelSpriteRenderPipeline.ts";
+import { WebGlTwoChannelSpriteRenderPipeline } from "./sprite/WebGlTwoChannelSpriteRenderPipeline.ts";
 import { WebGlSkyboxRenderPipeline } from "./WebGlSkyboxRenderPipeline.ts";
 import type {
     IFramework,
     IInspectTextureMipsRenderPipeline,
     IMainRenderTargetRenderPipeline, IPrimitiveState, IRenderPipelineFactory,
+    ISingleChannelSpriteRenderPipeline,
     ISkyboxRenderPipeline,
     ISpriteRenderPipeline, ITexture2D,
+    ITwoChannelSpriteRenderPipeline,
     IUniformBuffer,
     IUnlitRenderPipeline,
     IUnlitTextureArrayRenderPipeline,
@@ -128,6 +132,26 @@ export class WebGlRenderPipelineFactory implements IRenderPipelineFactory {
     /** @inheritdoc */
     public createSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISpriteRenderPipeline {
         const renderPipeline = new WebGlSpriteRenderPipeline(this._framework, projectionViewBuffer);
+        renderPipeline.initialize();
+        return renderPipeline;
+    }
+
+    /**
+     * @inheritdoc
+     * @ai-generated
+     */
+    public createSingleChannelSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISingleChannelSpriteRenderPipeline {
+        const renderPipeline = new WebGlSingleChannelSpriteRenderPipeline(this._framework, projectionViewBuffer);
+        renderPipeline.initialize();
+        return renderPipeline;
+    }
+
+    /**
+     * @inheritdoc
+     * @ai-generated
+     */
+    public createTwoChannelSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ITwoChannelSpriteRenderPipeline {
+        const renderPipeline = new WebGlTwoChannelSpriteRenderPipeline(this._framework, projectionViewBuffer);
         renderPipeline.initialize();
         return renderPipeline;
     }

@@ -2,6 +2,7 @@
   "name": "ris-framework",
   "version": "0.5.0",
   "license": "Apache-2.0",
+  "funding": "https://buymeacoffee.com/lerkapic",
   "repository": {
     "type": "git",
     "url": "https://github.com/luka712/ris-framework-ts"
@@ -25,18 +26,20 @@
     "dev:examples": "vite --config examples/vite.config.ts",
     "build:examples": "vite build --config examples/vite.config.ts",
     "preview": "vite preview",
-    "test": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit && vitest run"
+    "test": "tsc --noEmit && tsc -p tsconfig.test.json --noEmit && vitest run",
+    "docs": "typedoc"
   },
   "devDependencies": {
     "@webgpu/types": "^0.1.74",
     "spectorjs": "^0.9.33",
+    "typedoc": "^0.28.20",
     "typescript": "~5.9.3",
     "vite": "^7.2.4",
     "vitest": "^5.0.3"
   },
   "dependencies": {
     "gl-matrix": "^3.4.4",
-    "ris-ktx2": "^0.4.0"
+    "ris-ktx2": "^0.5.0"
   },
   "files": [
     "dist",

@@ -93,7 +93,7 @@ fn srgbToLinearChannel(c : f32) -> f32
 }
 
 /**
- * Converts an sRGB-encoded color to linear light.
+ * Converts an sRG-encoded color to linear light.
  *
  * Applies the srgbToLinearChannel conversion independently
  * to the red, green, and blue channels.
@@ -103,15 +103,13 @@ fn srgbToLinearChannel(c : f32) -> f32
  * Reference:
  * OpenGL 4.6 Core Specification, Section 8.24.
  *
- * @param c sRGB-encoded RGB color.
+ * @param c sRGB-encoded RG color.
  * @return Corresponding linear-light RGB color.
  */
-fn srgbToLinear(c : vec3<f32>) -> vec3<f32>
+fn srgbToLinear(c : vec2<f32>) -> vec2<f32>
 {
-    return vec3<f32>(
+    return vec2<f32>(
         srgbToLinearChannel(c.r),
-        srgbToLinearChannel(c.g),
-        srgbToLinearChannel(c.b)
+        srgbToLinearChannel(c.g)
     );
 }
-

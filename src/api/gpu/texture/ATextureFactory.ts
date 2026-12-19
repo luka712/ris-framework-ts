@@ -8,7 +8,7 @@ import type { ITexture2DArray } from "./ITexture2DArray.ts";
 import type { ICubeTexture } from "./ICubeTexture.ts";
 import { ColorSpace } from "../enums.ts";
 import { TextureFormat } from "./TextureFormat.ts";
-import { TextureUtilities } from "./TextureUtilities.ts";
+import { TextureUtilities } from "../../utilities/TextureUtilities.ts";
 import { TextureUsage } from "./TextureUsage.ts";
 import { Color } from "../../data/Color.ts";
 

@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 An unreleased version is dated `{{YYYY-MM-DD}}`; the publish pipeline fills in the date when it is merged to `main`.
 
+## [0.6.0] - {{YYYY-MM-DD}}
+
+### Added
+
+- Single and two channel sprite pipelines for R and RG textures.
+- `ISpriteBatchDescriptor` with optional `createPipeline`, `sampler` and `projectionViewBuffer`. With a `projectionViewBuffer`, no default camera is created.
+- Frame end listeners on the framework.
+- Basis Universal transcoding to `BC1_RGB` and `ETC2_RGB8`.
+- WebGL2 upload of packed formats such as `RGB565_UNORM`, `RGBA4_UNORM` and `RGB10A2_UNORM`.
+- Texture format and mip level helpers in `TextureUtilities`.
+
+### Changed
+
+- `TextureUtilities` moved to `src/api/utilities`.
+- Unused sprite draw commands release their pipeline after 600 frames.
+- Updated `ris-ktx2` to 0.5.0 from npm.
+
 ## [0.5.0] - 2026-12-08
 
 ### Breaking changes

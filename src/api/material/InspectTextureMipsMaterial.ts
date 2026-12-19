@@ -9,15 +9,18 @@ import type { IIndexBuffer } from "../gpu/buffers/IIndexBuffer.ts";
 import type { IVertexBuffer } from "../gpu/buffers/IVertexBuffer.ts";
 import type { IFramework } from "../IFramework.ts";
 import {BufferUsage} from "../gpu/buffers/BufferUsage.ts";
+import {TextureFormat} from "../gpu/texture/TextureFormat.ts";
+import {InspectTextureChannelMode} from "./InspectTextureChannelMode.ts";
 
 /**
  * Material for inspecting the mip levels of a 2D texture: samples the texture with `textureLod` at {@link mipLevel}.
- * Fragment data is one std140 float `[mipLevel]`. By default, 0.
+ * Fragment data is std140 `[mipLevel, channelMode, 0, 0]`.
  */
 export class InspectTextureMipsMaterial {
 
     private readonly _framework: IFramework;
-    private _mipLevel = new Float32Array(1);
+    /** `[mipLevel, channelMode, pad, pad]`. */
+    private _fragmentData = new Float32Array(4);
     /** Created when the model buffer is assigned (the pipeline requires one). */
     private _pipeline?: IInspectTextureMipsRenderPipeline;
     /** Texture and sampler set before the pipeline exists; applied when it is created. */
@@ -37,7 +40,7 @@ export class InspectTextureMipsMaterial {
         this._framework = framework;
         const usage = BufferUsage.UNIFORM | BufferUsage.COPY_DST;
         this._projectionViewBuffer = framework.bufferFactory.createUniformBuffer(mat4.create(), usage);
-        this._fragmentDataBuffer = framework.bufferFactory.createUniformBuffer(this._mipLevel, usage);
+        this._fragmentDataBuffer = framework.bufferFactory.createUniformBuffer(this._fragmentData, usage);
         // The pipeline is created once a model buffer is assigned (see modelBuffer).
     }
 
@@ -64,6 +67,13 @@ export class InspectTextureMipsMaterial {
     public mipLevel: number = 0;
 
     /**
+     * How the sampled channels are shown. Setting {@link texture} picks it from the texture format
+     * (R formats: {@link InspectTextureChannelMode.R}, RG formats: {@link InspectTextureChannelMode.RG}); set it afterwards to override.
+     * By default, {@link InspectTextureChannelMode.RGBA}.
+     */
+    public channelMode: InspectTextureChannelMode = InspectTextureChannelMode.RGBA;
+
+    /**
      * The texture to inspect. By default, unset; the pipeline then samples a 1x1 white texture.
      */
     public get texture(): ITexture2D {
@@ -75,6 +85,7 @@ export class InspectTextureMipsMaterial {
      */
     public set texture(value: ITexture2D) {
         this._pendingTexture = value;
+        this.channelMode = this._channelModeForFormat(value.textureFormat);
         if (this._pipeline) {
             this._pipeline.texture = value;
         }
@@ -129,11 +140,32 @@ export class InspectTextureMipsMaterial {
      */
     public readonly geometryFormat = GeometryFormat.POS3_COLOR4_TEXTURECOORDS2;
 
+    /**
+     * The channel mode for a texture format: R for one-channel formats, RG for two-channel formats, RGBA otherwise.
+     * @ai-generated
+     */
+    private _channelModeForFormat(format: TextureFormat): InspectTextureChannelMode {
+        switch (format) {
+            case TextureFormat.R8_UNORM:
+            case TextureFormat.R32_FLOAT:
+            case TextureFormat.BC4_R_UNORM:
+            case TextureFormat.EAC_R11_UNORM:
+                return InspectTextureChannelMode.R;
+            case TextureFormat.RG8_UNORM:
+            case TextureFormat.BC5_RG_UNORM:
+            case TextureFormat.EAC_RG11_UNORM:
+                return InspectTextureChannelMode.RG;
+            default:
+                return InspectTextureChannelMode.RGBA;
+        }
+    }
+
     /** Uploads the fragment data when a property changed since the last upload. See {@link IMaterial.beforeRender}. */
     public beforeRender(): void {
-        if (this._mipLevel[0] != this.mipLevel) {
-            this._mipLevel[0] = this.mipLevel;
-            this._fragmentDataBuffer.write(this._mipLevel);
+        if (this._fragmentData[0] != this.mipLevel || this._fragmentData[1] != this.channelMode) {
+            this._fragmentData[0] = this.mipLevel;
+            this._fragmentData[1] = this.channelMode;
+            this._fragmentDataBuffer.write(this._fragmentData);
             this._fragmentDataBuffer.update();
         }
     }

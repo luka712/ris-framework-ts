@@ -11,7 +11,16 @@ import type {IMesh} from "../meshes/IMesh.ts";
 import type {ITexture2DArray} from "../gpu/texture/ITexture2DArray.ts";
 import type {ICubeTexture} from "../gpu/texture/ICubeTexture.ts";
 
-/** The content manager. */
+/**
+ * The content manager.
+ *
+ * @example
+ * ```ts
+ * const texture = await framework.content.loadTexture2DAsync("/assets/cat.png");
+ * const ktxTexture = await framework.content.loadTexture2DAsync("/assets/kodim23.ktx2");
+ * const cubeTexture = await framework.content.loadCubeTextureKtx2Async("/assets/skybox.ktx2");
+ * ```
+ */
 export interface IContentManager {
 
     /**

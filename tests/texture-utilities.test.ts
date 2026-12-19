@@ -55,8 +55,8 @@ describe("TextureUtilities", () => {
             .toThrow(`Not implemented: ${TextureFormat.UNDEFINED}`);
         expect(() => TextureUtilities.getVRamSize(TextureFormat.DEPTH32_FLOAT, 4, 4))
             .toThrow(`Not implemented: ${TextureFormat.DEPTH32_FLOAT}`);
-        expect(() => TextureUtilities.getVRamSize(TextureFormat.R32_FLOAT, 4, 4))
-            .toThrow(`Not implemented: ${TextureFormat.R32_FLOAT}`);
+        expect(() => TextureUtilities.getVRamSize(TextureFormat.R32_TYPELESS, 4, 4))
+            .toThrow(`Not implemented: ${TextureFormat.R32_TYPELESS}`);
     });
 
     it("maps the supported Vulkan formats onto texture formats", () => {
@@ -73,12 +73,12 @@ describe("TextureUtilities", () => {
         expect(TextureUtilities.convertVkFormatToTextureFormat(VkFormat.ETC2_R8G8B8A8_UNORM_BLOCK))
             .toBe(TextureFormat.ETC2_RGBA8_UNORM);
 
-        expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.R8_UNORM))
-            .toThrow(`Not implemented: ${VkFormat.R8_UNORM}`);
+        expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.R16_UNORM))
+            .toThrow(`Not implemented: ${VkFormat.R16_UNORM}`);
         expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.D24_UNORM_S8_UINT))
             .toThrow(`Not implemented: ${VkFormat.D24_UNORM_S8_UINT}`);
-        expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.ETC2_R8G8B8A1_SRGB_BLOCK))
-            .toThrow(`Not implemented: ${VkFormat.ETC2_R8G8B8A1_SRGB_BLOCK}`);
+        expect(() => TextureUtilities.convertVkFormatToTextureFormat(VkFormat.R16_SNORM))
+            .toThrow(`Not implemented: ${VkFormat.R16_SNORM}`);
     });
 
     it("maps texture formats onto KTX transcode targets", () => {
@@ -92,6 +92,14 @@ describe("TextureUtilities", () => {
             .toBe(KtxTranscodeFormat.BC7_RGBA);
         expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.ETC2_RGBA8_UNORM))
             .toBe(KtxTranscodeFormat.ETC2_RGBA);
+        expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.BC1_RGB_UNORM))
+            .toBe(KtxTranscodeFormat.BC1_RGB);
+        expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.BC1_RGB_UNORM_SRGB))
+            .toBe(KtxTranscodeFormat.BC1_RGB);
+        expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.ETC2_RGB8_UNORM))
+            .toBe(KtxTranscodeFormat.ETC1_RGB);
+        expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.ETC2_RGB8_UNORM_SRGB))
+            .toBe(KtxTranscodeFormat.ETC1_RGB);
 
         expect(() => TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.R32_FLOAT))
             .toThrow(`Not implemented: ${TextureFormat.R32_FLOAT}`);
@@ -152,5 +160,20 @@ describe("TextureUtilities", () => {
         const layerB = [new Uint8Array(4)];
         expect(TextureUtilities.maxMipLevels([layerA, layerB])).toBe(2);
         expect(TextureUtilities.maxMipLevels()).toBe(1);
+    });
+
+    it("counts mip levels from the smaller side down to minSize", () => {
+        expect(TextureUtilities.mipLevelCount(256, 256)).toBe(9);
+        expect(TextureUtilities.mipLevelCount(256, 64)).toBe(7);
+        expect(TextureUtilities.mipLevelCount(256, 256, 1)).toBe(9);
+        expect(TextureUtilities.mipLevelCount(256, 256, 4)).toBe(7);
+        expect(TextureUtilities.mipLevelCount(512, 128, 4)).toBe(6);
+        expect(TextureUtilities.mipLevelCount(100, 50)).toBe(6);
+        expect(TextureUtilities.mipLevelCount(100, 50, 4)).toBe(5);
+        expect(TextureUtilities.mipLevelCount(3, 2, 4)).toBe(1);
+        expect(TextureUtilities.mipLevelCount(4, 4, 4)).toBe(1);
+        expect(TextureUtilities.mipLevelCount(0, 16)).toBe(1);
+        expect(TextureUtilities.mipLevelCount(-8, -8)).toBe(1);
+        expect(TextureUtilities.mipLevelCount(NaN, 16)).toBe(1);
     });
 });

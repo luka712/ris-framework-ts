@@ -7,9 +7,11 @@ import type {
     IMainRenderTargetRenderPipeline,
     IPrimitiveState,
     IRenderPipelineFactory,
+    ISingleChannelSpriteRenderPipeline,
     ISkyboxRenderPipeline,
     ISpriteRenderPipeline,
     ITexture2D,
+    ITwoChannelSpriteRenderPipeline,
     IUniformBuffer,
     IUnlitRenderPipeline,
     IUnlitTextureArrayRenderPipeline,
@@ -20,6 +22,8 @@ import {WebGpuUnlitRenderPipeline} from "./material/WebGpuUnlitRenderPipeline.ts
 import {WebGpuUnlitTextureArrayRenderPipeline} from "./material/WebGpuUnlitTextureArrayRenderPipeline.ts";
 import {WebGpuUnlitCubeRenderPipeline} from "./material/WebGpuUnlitCubeRenderPipeline.ts";
 import {WebGpuSpriteRenderPipeline} from "./sprite/WebGpuSpriteRenderPipeline.ts";
+import {WebGpuSingleChannelSpriteRenderPipeline} from "./sprite/WebGpuSingleChannelSpriteRenderPipeline.ts";
+import {WebGpuTwoChannelSpriteRenderPipeline} from "./sprite/WebGpuTwoChannelSpriteRenderPipeline.ts";
 import {WebGpuInspectTextureArrayRenderPipeline} from "./inspect/WebGpuInspectTextureArrayRenderPipeline.ts";
 import {WebGpuInspectTextureMipsRenderPipeline} from "./inspect/WebGpuInspectTextureMipsRenderPipeline.ts";
 import {WebGpuSkyboxRenderPipeline} from "./WebGpuSkyboxRenderPipeline.ts";
@@ -85,6 +89,26 @@ export class WebGpuRenderPipelineFactory implements IRenderPipelineFactory {
     /** @inheritDoc */
     public createSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISpriteRenderPipeline {
         const pipeline = new WebGpuSpriteRenderPipeline(this._framework, projectionViewBuffer);
+        pipeline.initialize();
+        return pipeline;
+    }
+
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    public createSingleChannelSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISingleChannelSpriteRenderPipeline {
+        const pipeline = new WebGpuSingleChannelSpriteRenderPipeline(this._framework, projectionViewBuffer);
+        pipeline.initialize();
+        return pipeline;
+    }
+
+    /**
+     * @inheritDoc
+     * @ai-generated
+     */
+    public createTwoChannelSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ITwoChannelSpriteRenderPipeline {
+        const pipeline = new WebGpuTwoChannelSpriteRenderPipeline(this._framework, projectionViewBuffer);
         pipeline.initialize();
         return pipeline;
     }

@@ -1,6 +1,7 @@
 import {
+    ARenderPipeline,
     GeometryFormat,
-    type IBlendState, type IFramework, type IIndexBuffer, type IPrimitiveState, type IRenderPipeline, type IVertexBuffer,
+    type IBlendState, type IFramework, type IIndexBuffer, type IPrimitiveState, type IVertexBuffer,
     State
 } from "../../api/index.ts";
 import type {VertexBufferLayout} from '../../core/rendering/vertex-buffer-layout';
@@ -13,7 +14,7 @@ import type {WebGlGraphicsDevice} from "../WebGlGraphicsDevice.ts";
 /**
  * The base class for WebGL render pipelines. This class provides common functionality for all WebGL render pipelines.
  */
-export abstract class AWebGlRenderPipeline implements IRenderPipeline {
+export abstract class AWebGlRenderPipeline extends ARenderPipeline {
 
     /** The framework instance. */
     protected readonly _framework: IFramework;
@@ -21,10 +22,6 @@ export abstract class AWebGlRenderPipeline implements IRenderPipeline {
     protected readonly _defaultTextureSampler: WebGlSampler;
     protected readonly _blendState: WebGlBlendState;
     protected _vertexArrayObject: WebGLVertexArrayObject | null = null;
-
-    /** The lifecycle state. @ai-generated */
-    protected _state = State.CREATED;
-
 
     protected _program: WebGLProgram = null!;
 
@@ -34,6 +31,7 @@ export abstract class AWebGlRenderPipeline implements IRenderPipeline {
      * @param primitiveState The primitive state.
      */
     public constructor(framework: IFramework, primitiveState?: IPrimitiveState) {
+        super();
         this._framework = framework;
         const graphicsDevice = framework.graphicsDevice as WebGlGraphicsDevice;
         this._gl = graphicsDevice.gl;
@@ -44,11 +42,6 @@ export abstract class AWebGlRenderPipeline implements IRenderPipeline {
 
     /** @inheritDoc */
     public abstract readonly geometryFormat: GeometryFormat;
-
-    /** @inheritDoc @ai-generated */
-    public get state(): State {
-        return this._state;
-    }
 
     /** @inheritDoc */
     public get blendState(): IBlendState {
