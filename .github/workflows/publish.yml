@@ -7,6 +7,7 @@
 #   to X.Y.Z, build, test, publish on "latest", and create tag/release vX.Y.Z. The date and version are committed
 #   back as github-actions[bot] with [skip ci] when branch protection allows it. Older unpublished headings below
 #   X.Y.Z get the same date but are not published separately. If every heading is on npm, nothing is published.
+# Publishing uses npm trusted publishing (GitHub OIDC), so no npm token is stored.
 
 name: Publish
 
@@ -30,7 +31,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
           cache: npm
 
@@ -44,8 +45,6 @@ jobs:
         run: npm test
 
       - name: Publish prerelease to next
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           set -euo pipefail
           BASE=$(.github/scripts/release-version.sh pick)
@@ -76,7 +75,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           registry-url: https://registry.npmjs.org
           cache: npm
 
@@ -115,7 +114,6 @@ jobs:
       - name: Publish release to latest
         if: steps.version.outputs.version != ''
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
