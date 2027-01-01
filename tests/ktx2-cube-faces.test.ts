@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KtxDFTransfer, VkFormat, type IKtx2Texture } from "ris-ktx2";
+import { KtxDFTransfer, KtxErrorCode, VkFormat, type Ktx2Texture } from "ris-ktx2";
 import { OutputColorSpace, TextureFormat } from "../src/api/index.ts";
 import { ATextureFactory } from "../src/api/gpu/texture/ATextureFactory.ts";
 import type { ITextureDescriptor } from "../src/api/gpu/texture/ITextureDescriptor.ts";
@@ -36,7 +36,7 @@ function createFactory() {
     return new TestFactory(framework as never);
 }
 
-function cubeKtx(overrides: Partial<IKtx2Texture> = {}): IKtx2Texture {
+function cubeKtx(overrides: Partial<Ktx2Texture> = {}): Ktx2Texture {
     return {
         oetf: KtxDFTransfer.LINEAR,
         vkFormat: VkFormat.R8G8B8A8_UNORM,
@@ -48,11 +48,10 @@ function cubeKtx(overrides: Partial<IKtx2Texture> = {}): IKtx2Texture {
         baseWidth: 4,
         baseHeight: 4,
         filePath: "sky.ktx2",
-        transcodeBasis: () => undefined,
-        getTextureFormatInfo: () => ({ blockWidth: 1, blockHeight: 1, bytesPerBlock: 4 }),
+        transcodeBasis: () => KtxErrorCode.Success,
         getImage: (level = 0, _layer = 0, face = 0) => new Uint8Array([face, level]),
         ...overrides,
-    } as IKtx2Texture;
+    } as Ktx2Texture;
 }
 
 describe("createCubeTextureFacesFromKtx2", () => {

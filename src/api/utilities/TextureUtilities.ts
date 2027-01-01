@@ -1,6 +1,7 @@
 import {TextureFormat} from "../gpu/texture/TextureFormat.ts";
-import {KtxTranscodeFormat, TextureFormatInfo, VkFormat} from "ris-ktx2";
+import {KtxTranscodeFormat, VkFormat} from "ris-ktx2";
 import {AlignUtilities} from "./AlignUtilities.ts";
+import {TextureFormatInfo} from "../gpu/texture/TextureFormatInfo.ts";
 import {ColorSpace} from "../gpu/enums.ts";
 
 /** Color channel layout of a texture format. */
@@ -393,7 +394,7 @@ export class TextureUtilities {
 
     private static readonly _mapTextureFormatKtxTranscodeFormat: { [key: string]: number } = {
         [TextureFormat.RGBA8_UNORM]: KtxTranscodeFormat.RGBA32,
-        [TextureFormat.ASTC_4X4_UNORM]: KtxTranscodeFormat.ASTC_4X4_RGBA,
+        [TextureFormat.ASTC_4X4_UNORM]: KtxTranscodeFormat.ASTC_4x4_RGBA,
         [TextureFormat.BC3_RGBA_UNORM]: KtxTranscodeFormat.BC3_RGBA,
         [TextureFormat.BC7_RGBA_UNORM]: KtxTranscodeFormat.BC7_RGBA,
         [TextureFormat.ETC2_RGBA8_UNORM]: KtxTranscodeFormat.ETC2_RGBA,
@@ -401,7 +402,7 @@ export class TextureUtilities {
         [TextureFormat.PVRTC1_RGB_4BPP_UNORM] : KtxTranscodeFormat.PVRTC1_4_RGB,
         // Basis transcodes to the same blocks for sRGB; only the GPU format differs.
         [TextureFormat.RGBA8_UNORM_SRGB]: KtxTranscodeFormat.RGBA32,
-        [TextureFormat.ASTC_4X4_UNORM_SRGB]: KtxTranscodeFormat.ASTC_4X4_RGBA,
+        [TextureFormat.ASTC_4X4_UNORM_SRGB]: KtxTranscodeFormat.ASTC_4x4_RGBA,
         [TextureFormat.BC3_RGBA_UNORM_SRGB]: KtxTranscodeFormat.BC3_RGBA,
         [TextureFormat.BC7_RGBA_UNORM_SRGB]: KtxTranscodeFormat.BC7_RGBA,
         [TextureFormat.ETC2_RGBA8_UNORM_SRGB]: KtxTranscodeFormat.ETC2_RGBA,
@@ -427,7 +428,7 @@ export class TextureUtilities {
         [KtxTranscodeFormat.BC7_RGBA]: VkFormat.BC7_UNORM_BLOCK,
         [KtxTranscodeFormat.PVRTC1_4_RGB]: VkFormat.PVRTC1_4BPP_UNORM_BLOCK_IMG,
         [KtxTranscodeFormat.PVRTC1_4_RGBA]: VkFormat.PVRTC1_4BPP_UNORM_BLOCK_IMG,
-        [KtxTranscodeFormat.ASTC_4X4_RGBA]: VkFormat.ASTC_4X4_UNORM_BLOCK,
+        [KtxTranscodeFormat.ASTC_4x4_RGBA]: VkFormat.ASTC_4X4_UNORM_BLOCK,
         [KtxTranscodeFormat.RGBA32]: VkFormat.R8G8B8A8_UNORM,
         [KtxTranscodeFormat.RGB565]: VkFormat.R5G6B5_UNORM_PACK16,
         [KtxTranscodeFormat.BGR565]: VkFormat.B5G6R5_UNORM_PACK16,
@@ -749,7 +750,7 @@ export class TextureUtilities {
      * @returns The size in bytes.
      * @throws Error when the format has no known VkFormat mapping.
      */
-    public static getVRamSize(textureFormat: TextureFormat, width: number, height: number): number {
+    public static getVRamSize( textureFormat: TextureFormat, width: number, height: number): number {
         const bytesPerPixel = this._bytesPerPixel[textureFormat];
         if (bytesPerPixel) {
             return width * height * bytesPerPixel;

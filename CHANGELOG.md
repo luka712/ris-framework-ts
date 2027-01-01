@@ -4,6 +4,30 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 An unreleased version is dated `{{YYYY-MM-DD}}`; the publish pipeline fills in the date when it is merged to `main`.
 
+## [0.7.0] - {{YYYY-MM-DD}}
+
+### Breaking changes
+
+- Public API now uses the ris-ktx2 types `Ktx2Texture` and `Ktx2Factory` instead of `IKtx2Texture` and `IKtx2Factory`.
+- `TextureFormat`, `ColorSpace`, and `OutputColorSpace` string values are now lowercase kebab-case, for example `"rg8-unorm"`.
+- `GpuBackend` values are now strings instead of numbers: `"default"`, `"web-gpu"`, and `"web-gl"`.
+
+### Added
+
+- `TextureFormatInfo` in the framework.
+- API docs are published to GitHub Pages, and TSDoc recognizes the `@ai-generated` tag.
+
+### Changed
+
+- Depends on the published `ris-ktx2` 0.6.0 as an external dependency.
+
+### Fixed
+
+- Basis transcoding errors now throw an error naming the error code and target format.
+- Basis textures no longer auto-select PVRTC1, which ris-ktx2 cannot transcode to; PVRTC-only devices use RGBA32.
+- `ContentManager.loadTexture2DArrayAsync()` creates a 2D texture array with all layers of a KTX2 file.
+- `Framework.initializeAsync()` waits for the KTX2 factory to initialize.
+
 ## [0.6.0] - 2026-12-19
 
 ### Added

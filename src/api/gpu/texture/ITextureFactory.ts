@@ -3,7 +3,7 @@ import {TextureUsage} from "./TextureUsage.ts";
 import {TextureFormat} from "./TextureFormat.ts";
 import type { ITexture2D } from "./ITexture2D.ts";
 import type {ITexture2DArray} from "./ITexture2DArray.ts";
-import type {IKtx2Texture} from "ris-ktx2";
+import type {Ktx2Texture} from "ris-ktx2";
 import { ColorSpace } from "../enums.ts";
 import type {vec2} from "gl-matrix";
 import type { ITextureDescriptor } from "./ITextureDescriptor.ts";
@@ -103,7 +103,7 @@ export interface ITextureFactory {
      * @throws Error when the final texture format is not supported by the graphics device,
      * or `generateMipmaps` is true for a single-level block-compressed file, or on WebGPU when the format is unsupported.
      */
-    createFromKtx2(ktxTexture: IKtx2Texture, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, generateMipmaps?: boolean): ITexture2D;
+    createFromKtx2(ktxTexture: Ktx2Texture, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, generateMipmaps?: boolean): ITexture2D;
 
     /**
      * Create a 2D texture array from a KTX2 file: one array layer per KTX2 layer, each with all mip levels.
@@ -124,7 +124,7 @@ export interface ITextureFactory {
      * @throws Error when `layers` is not greater than 0, the final texture format is not supported by the graphics device (or is PVRTC on WebGL2),
      * or `generateMipmaps` is true for a single-level block-compressed file, or on WebGPU when the format is unsupported.
      */
-    createTexture2DArrayFromKtx2(ktxTexture: IKtx2Texture, layers: number, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ITexture2DArray;
+    createTexture2DArrayFromKtx2(ktxTexture: Ktx2Texture, layers: number, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ITexture2DArray;
 
     /**
      * Creates a cube texture from a descriptor with {@link ITextureDescriptor.dataCube}.
@@ -152,7 +152,7 @@ export interface ITextureFactory {
      * @throws Error when the file is not a 6-face cubemap, the final texture format is not supported,
      * or `generateMipmaps` is true for a single-level block-compressed file.
      */
-    createCubeTextureFromKtx2(ktxTexture: IKtx2Texture, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ICubeTexture;
+    createCubeTextureFromKtx2(ktxTexture: Ktx2Texture, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ICubeTexture;
 
     /**
      * Creates one 2D texture per face from a KTX2 cubemap (`numFaces === 6`), each with all mip levels.
@@ -170,5 +170,5 @@ export interface ITextureFactory {
      * @throws Error when the file is not a 6-face cubemap, the final texture format is not supported,
      * or `generateMipmaps` is true for a single-level block-compressed file.
      */
-    createCubeTextureFacesFromKtx2(ktxTexture: IKtx2Texture, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ITexture2D[];
+    createCubeTextureFacesFromKtx2(ktxTexture: Ktx2Texture, textureFormat?: TextureFormat, colorSpace?: ColorSpace | null, label?: string, generateMipmaps?: boolean): ITexture2D[];
 }

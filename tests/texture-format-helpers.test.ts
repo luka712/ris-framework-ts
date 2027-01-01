@@ -66,12 +66,12 @@ describe("TextureUtilities format helpers", () => {
     it("handles ASTC formats and VkFormats", () => {
         const astc = all.filter(f => TextureUtilities.isAstcFormat(f));
         expect(astc.length).toBe(28);
-        expect(astc.every(f => f.startsWith("ASTC_"))).toBe(true);
+        expect(astc.every(f => f.startsWith("astc-"))).toBe(true);
         expect(TextureUtilities.astcBlockSize(TextureFormat.RGBA8_UNORM)).toBeNull();
         const vk = VkFormat as unknown as Record<string, number>;
         for (const [d, w, h] of dims) {
-            expect(TextureUtilities.astcBlockSize(("ASTC_" + d + "_UNORM") as TextureFormat)).toEqual({ width: w, height: h });
-            expect(TextureUtilities.astcBlockSize(("ASTC_" + d + "_UNORM_SRGB") as TextureFormat)).toEqual({ width: w, height: h });
+            expect(TextureUtilities.astcBlockSize(("astc-" + d.toLowerCase() + "-unorm") as TextureFormat)).toEqual({ width: w, height: h });
+            expect(TextureUtilities.astcBlockSize(("astc-" + d.toLowerCase() + "-unorm-srgb") as TextureFormat)).toEqual({ width: w, height: h });
             for (const k of ["UNORM", "SRGB", "SFLOAT"]) {
                 const v = vk["ASTC_" + d + "_" + k + "_BLOCK"];
                 expect(TextureUtilities.astcBlockSize(v)).toEqual({ width: w, height: h });

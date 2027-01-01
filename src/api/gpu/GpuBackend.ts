@@ -4,11 +4,11 @@
 export enum GpuBackend {
 
     /** If default is set, the renderer will be chosen automatically. */
-    DEFAULT = 0,
+    DEFAULT = "default",
 
     /** The WebGPU rendering backend. */
-    WEB_GPU = 1,
+    WEB_GPU = "web-gpu",
 
     /** The WebGL rendering backend. */
-    WEB_GL = 2,
+    WEB_GL = "web-gl",
 }

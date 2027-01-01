@@ -46,7 +46,6 @@ import { SpriteBatch } from "./api/sprites/SpriteBatch.ts";
 import { WebGlTextureFactory } from "./webgl/texture/WebGlTextureFactory.ts";
 import { WebGlRenderPipelineFactory } from "./webgl/render-pipelines/WebGlRenderPipelineFactory.ts";
 import { InputManager } from "./api/input/InputManager.ts";
-import type { IKtx2Factory } from "ris-ktx2";
 import { Ktx2Factory } from "ris-ktx2";
 import { PowerPreferenceType } from "./api/gpu/PowerPreference.ts";
 import { vec2 } from "gl-matrix";
@@ -211,7 +210,7 @@ export class Framework implements IFramework {
     public cameraFactory: ICameraFactory;
 
     /** @inheritDoc */
-    public ktx2Factory?: IKtx2Factory;
+    public ktx2Factory?: Ktx2Factory;
 
     /** @inheritDoc */
     public addOnInitializedListener(event: () => void): void {
@@ -365,7 +364,12 @@ export class Framework implements IFramework {
         }
 
         if (this.ktx2Factory) {
-            this.ktx2Factory.initializeAsync();
+            await this.ktx2Factory.initializeAsync();
+
+            // dispose() ran while the KTX2 factory was initializing; do not start the loop on a disposed framework.
+            if (this._disposed) {
+                return;
+            }
         }
 
         this._initializeCore();

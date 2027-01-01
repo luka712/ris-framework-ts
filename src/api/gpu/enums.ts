@@ -5,8 +5,8 @@
  */
 export enum ColorSpace {
     /** Linear RGB color space. */
-    LINEAR = "LINEAR",
+    LINEAR = "linear",
 
     /** sRGB-encoded RGB color space. */
-    SRGB = "SRGB",
+    SRGB = "srgb",
 }
