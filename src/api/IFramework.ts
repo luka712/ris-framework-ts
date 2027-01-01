@@ -20,7 +20,7 @@ import type { IInputManager } from "./input/IInputManager.ts";
 import type { ICanvasManager } from "./canvas/ICanvasManager.ts";
 import {GameTime} from "./time/GameTime.ts";
 import type { IImageProcessor } from "./image/IImageProcessor.ts";
-import type { IKtx2Factory } from "ris-ktx2";
+import type { Ktx2Factory } from "ris-ktx2";
 import type { IDisposable } from "./core/IDisposable.ts";
 import type {vec2} from "gl-matrix";
 import type {TextureSamplerFilteringPreset} from "../core/rendering/enums.ts";
@@ -112,7 +112,7 @@ export interface IFramework extends IDisposable {
     readonly textureFactory: ITextureFactory;
 
     /** Creates and transcodes KTX2 textures. Only set when KTX2 is enabled with `useKtx2` or loaded. */
-    readonly ktx2Factory?: IKtx2Factory;
+    readonly ktx2Factory?: Ktx2Factory;
 
     /** Creates cameras. */
     readonly cameraFactory: ICameraFactory;

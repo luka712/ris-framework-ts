@@ -31,12 +31,12 @@ export enum OutputColorSpace
      * and the result is encoded to sRGB once: by the blit shader on WebGL, by the sRGB canvas view on WebGPU.
      * Images that do not specify a color space are loaded as sRGB formats.
      */
-    SRGB = "SRGB",
+    SRGB = "srgb",
 
     /**
      * No color management (the default): values are written to the screen as-is. The main render target is {@link TextureFormat.RGBA8_UNORM}, no conversion happens anywhere and
      * images that do not specify a color space are loaded as linear (non-sRGB) formats, so values pass straight through to the screen.
      * Simplest choice for plain 2D games.
      */
-    NONE = "NONE",
+    NONE = "none",
 }

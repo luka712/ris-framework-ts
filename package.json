@@ -34,12 +34,12 @@
     "spectorjs": "^0.9.33",
     "typedoc": "^0.28.20",
     "typescript": "~5.9.3",
-    "vite": "^7.2.4",
+    "vite": "^7.3.8",
     "vitest": "^5.0.3"
   },
   "dependencies": {
     "gl-matrix": "^3.4.4",
-    "ris-ktx2": "^0.5.0"
+    "ris-ktx2": "^0.6.0"
   },
   "files": [
     "dist",

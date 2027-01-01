@@ -2,7 +2,6 @@ import {defineConfig} from "vite";
 import {readdirSync, existsSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {join} from "node:path";
-import {stubRisKtx2NodeModule} from "../vite.config.ts";
 
 const examplesRoot = fileURLToPath(new URL(".", import.meta.url));
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
@@ -22,7 +21,6 @@ for (const entry of readdirSync(examplesRoot, {withFileTypes: true})) {
 export default defineConfig({
     root: examplesRoot,
     publicDir: false,
-    plugins: [stubRisKtx2NodeModule()],
     server: {fs: {allow: [repoRoot]}},
     build: {
         outDir: "dist",

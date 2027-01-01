@@ -19,7 +19,7 @@ import {
 import {ObjGeometryMapper} from "../loaders/ObjGeometryMapper.ts";
 import {ObjLoader} from "../loaders/ObjLoader.ts";
 import {Ktx2Factory} from "ris-ktx2";
-import type {IKtx2Texture} from "ris-ktx2";
+import type {Ktx2Texture} from "ris-ktx2";
 
 const KTX2_EXTENSION = ".ktx2";
 
@@ -31,9 +31,9 @@ const KTX2_EXTENSION = ".ktx2";
 export class ContentManager implements IContentManager {
 
     private readonly _ktx2Factory = new Ktx2Factory();
-    private readonly _ktx2TextureCache: { [key: string]: IKtx2Texture } = {};
+    private readonly _ktx2TextureCache: { [key: string]: Ktx2Texture } = {};
     /** KTX2 containers loaded as texture arrays, with their layer count. Only filled with `keepDataCached`. */
-    private readonly _ktx2ArrayCache: { [key: string]: { texture: IKtx2Texture, layers: number } } = {};
+    private readonly _ktx2ArrayCache: { [key: string]: { texture: Ktx2Texture, layers: number } } = {};
 
     /**
      * The constructor.
@@ -44,7 +44,7 @@ export class ContentManager implements IContentManager {
     }
 
     /** @inheritDoc */
-    public async loadKtx2Async(path: string, contentConfig?: ContentConfig): Promise<IKtx2Texture> {
+    public async loadKtx2Async(path: string, contentConfig?: ContentConfig): Promise<Ktx2Texture> {
 
         // it's fine to call it, handled internally if called multiple times.
         await this._ktx2Factory.initializeAsync();
@@ -133,10 +133,12 @@ export class ContentManager implements IContentManager {
         if (path.endsWith(KTX2_EXTENSION)) {
 
             const ktx2Texture = await this.loadKtx2Async(path);
-            const tex = this._framework.textureFactory.createFromKtx2(
+            const tex = this._framework.textureFactory.createTexture2DArrayFromKtx2(
                 ktx2Texture,
+                ktx2Texture.isArray ? ktx2Texture.numLayers : 1,
                 textureDescriptor?.textureFormat,
                 textureDescriptor?.preferredColorSpace,
+                textureDescriptor?.label,
                 textureDescriptor?.generateMipmaps);
             if (contentConfig?.keepDataCached !== true) {
                 ktx2Texture.delete();

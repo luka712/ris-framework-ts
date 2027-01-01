@@ -85,7 +85,7 @@ describe("TextureUtilities", () => {
         expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.RGBA8_UNORM))
             .toBe(KtxTranscodeFormat.RGBA32);
         expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.ASTC_4X4_UNORM))
-            .toBe(KtxTranscodeFormat.ASTC_4X4_RGBA);
+            .toBe(KtxTranscodeFormat.ASTC_4x4_RGBA);
         expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.BC3_RGBA_UNORM))
             .toBe(KtxTranscodeFormat.BC3_RGBA);
         expect(TextureUtilities.convertTextureFormatToKtxTranscodeFormat(TextureFormat.BC7_RGBA_UNORM))
@@ -118,7 +118,7 @@ describe("TextureUtilities", () => {
             [KtxTranscodeFormat.BC7_RGBA, VkFormat.BC7_UNORM_BLOCK],
             [KtxTranscodeFormat.PVRTC1_4_RGB, VkFormat.PVRTC1_4BPP_UNORM_BLOCK_IMG],
             [KtxTranscodeFormat.PVRTC1_4_RGB, VkFormat.PVRTC1_4BPP_UNORM_BLOCK_IMG],
-            [KtxTranscodeFormat.ASTC_4X4_RGBA, VkFormat.ASTC_4X4_UNORM_BLOCK],
+            [KtxTranscodeFormat.ASTC_4x4_RGBA, VkFormat.ASTC_4X4_UNORM_BLOCK],
             [KtxTranscodeFormat.RGBA32, VkFormat.R8G8B8A8_UNORM],
             [KtxTranscodeFormat.RGB565, VkFormat.R5G6B5_UNORM_PACK16],
             [KtxTranscodeFormat.BGR565, VkFormat.B5G6R5_UNORM_PACK16],
@@ -151,8 +151,8 @@ describe("TextureUtilities", () => {
             .toThrow(`Not implemented: ${KtxTranscodeFormat.ETC}`);
         expect(() => TextureUtilities.convertKtxTranscodeFormatToVkFormat(KtxTranscodeFormat.BC1_OR_3))
             .toThrow(`Not implemented: ${KtxTranscodeFormat.BC1_OR_3}`);
-        expect(() => TextureUtilities.convertKtxTranscodeFormatToVkFormat(KtxTranscodeFormat.NO_SELECTION))
-            .toThrow(`Not implemented: ${KtxTranscodeFormat.NO_SELECTION}`);
+        expect(() => TextureUtilities.convertKtxTranscodeFormatToVkFormat(KtxTranscodeFormat.NOSELECTION))
+            .toThrow(`Not implemented: ${KtxTranscodeFormat.NOSELECTION}`);
     });
 
     it("counts mip levels per layer, not the layer count", () => {

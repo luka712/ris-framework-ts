@@ -1,4 +1,4 @@
-import { type IKtx2Texture, KtxDFTransfer, KtxTranscodeFlags, KtxTranscodeFormat, VkFormat } from "ris-ktx2";
+import { type Ktx2Texture, KtxDFTransfer, KtxErrorCode, KtxTranscodeFlags, KtxTranscodeFormat, VkFormat } from "ris-ktx2";
 import { vec2 } from "gl-matrix";
 import type { ITextureFactory } from "./ITextureFactory.ts";
 import type { IFramework } from "../../IFramework.ts";
@@ -10,6 +10,7 @@ import { ColorSpace } from "../enums.ts";
 import { TextureFormat } from "./TextureFormat.ts";
 import { TextureUtilities } from "../../utilities/TextureUtilities.ts";
 import { TextureUsage } from "./TextureUsage.ts";
+import { TextureFormatInfo } from "./TextureFormatInfo.ts";
 import { Color } from "../../data/Color.ts";
 
 /** The base texture factory. */
@@ -55,12 +56,12 @@ export abstract class ATextureFactory implements ITextureFactory {
      * @throws Error when the final format is not supported by the graphics device, or its block size is unknown.
      * @protected
      */
-    protected _resolveKtx2Format(ktxTexture: IKtx2Texture, textureFormat: TextureFormat, colorSpace: ColorSpace | null, method: string): { textureFormat: TextureFormat, blockSize: vec2 } {
+    protected _resolveKtx2Format(ktxTexture: Ktx2Texture, textureFormat: TextureFormat, colorSpace: ColorSpace | null, method: string): { textureFormat: TextureFormat, blockSize: vec2 } {
 
         const vkFormat = ktxTexture.vkFormat;
         const requestedFormat = textureFormat;
 
-        let transcodeFormat = KtxTranscodeFormat.NO_SELECTION;
+        let transcodeFormat = KtxTranscodeFormat.NOSELECTION;
         const gpuFeatures = this._framework.graphicsDevice.features;
 
         // An explicit color space wins; otherwise follow the file's DFD transfer function (null = not specified by the file).
@@ -80,7 +81,7 @@ export abstract class ATextureFactory implements ITextureFactory {
                     textureFormat = preferSrgb ? TextureFormat.BC7_RGBA_UNORM_SRGB : TextureFormat.BC7_RGBA_UNORM;
                 }
                 else if (gpuFeatures.supportsTextureCompressionASTC) {
-                    transcodeFormat = KtxTranscodeFormat.ASTC_4X4_RGBA;
+                    transcodeFormat = KtxTranscodeFormat.ASTC_4x4_RGBA;
                     textureFormat = preferSrgb ? TextureFormat.ASTC_4X4_UNORM_SRGB : TextureFormat.ASTC_4X4_UNORM;
                 }
                 else if (gpuFeatures.supportsTextureCompressionS3TC) {
@@ -91,11 +92,6 @@ export abstract class ATextureFactory implements ITextureFactory {
                     transcodeFormat = KtxTranscodeFormat.ETC2_RGBA;
                     textureFormat = preferSrgb ? TextureFormat.ETC2_RGBA8_UNORM_SRGB : TextureFormat.ETC2_RGBA8_UNORM;
                 }
-                else if (gpuFeatures.supportsTextureCompressionPVRTC) {
-                    transcodeFormat = KtxTranscodeFormat.PVRTC1_4_RGBA;
-                    // Does not have SRGB equivalent.
-                    textureFormat = TextureFormat.PVRTC1_RGBA_4BPP_UNORM;
-                }
                 else {
                     transcodeFormat = KtxTranscodeFormat.RGBA32;
                     textureFormat = preferSrgb ? TextureFormat.RGBA8_UNORM_SRGB : TextureFormat.RGBA8_UNORM;
@@ -105,7 +101,10 @@ export abstract class ATextureFactory implements ITextureFactory {
                 transcodeFormat = TextureUtilities.convertTextureFormatToKtxTranscodeFormat(textureFormat!);
             }
 
-            ktxTexture.transcodeBasis(transcodeFormat, KtxTranscodeFlags.HIGH_QUALITY);
+            const transcodeResult = ktxTexture.transcodeBasis(transcodeFormat, KtxTranscodeFlags.HighQuality);
+            if (transcodeResult != KtxErrorCode.Success) {
+                throw new Error(`ATextureFactory.${method}: transcoding '${ktxTexture.filePath ?? "unlabeled"}' to ${KtxTranscodeFormat[transcodeFormat]} failed with ${KtxErrorCode[transcodeResult] ?? transcodeResult}.`);
+            }
         }
         else {
             // No transcoding path: map the vkFormat, then switch to the requested color space variant (override, else the file's DFD).
@@ -128,10 +127,10 @@ export abstract class ATextureFactory implements ITextureFactory {
         }
 
         // After transcoding, the block size is the one of the transcoded format, not of the file's vkFormat.
-        const finalVkFormat = transcodeFormat != KtxTranscodeFormat.NO_SELECTION
+        const finalVkFormat = transcodeFormat != KtxTranscodeFormat.NOSELECTION
             ? TextureUtilities.convertKtxTranscodeFormatToVkFormat(transcodeFormat)
             : vkFormat;
-        const blockSize = ktxTexture.getTextureFormatInfo(finalVkFormat);
+        const blockSize = TextureFormatInfo.fromVkFormat(finalVkFormat);
         if (!blockSize) {
             throw new Error(`ATextureFactory.${method}: unknown block size for texture format ${textureFormat} (vkFormat ${finalVkFormat}) of '${ktxTexture.filePath}'.`);
         }
@@ -140,7 +139,7 @@ export abstract class ATextureFactory implements ITextureFactory {
     }
 
     /** @inheritDoc */
-    public createFromKtx2(ktxTexture: IKtx2Texture, textureFormat = TextureFormat.UNDEFINED, colorSpace: ColorSpace | null = null, generateMipmaps?: boolean): ITexture2D {
+    public createFromKtx2(ktxTexture: Ktx2Texture, textureFormat = TextureFormat.UNDEFINED, colorSpace: ColorSpace | null = null, generateMipmaps?: boolean): ITexture2D {
 
         const resolved = this._resolveKtx2Format(ktxTexture, textureFormat, colorSpace, "createFromKtx2");
         const label = ktxTexture.filePath;
@@ -172,7 +171,7 @@ export abstract class ATextureFactory implements ITextureFactory {
     }
 
     /** @inheritDoc */
-    public createTexture2DArrayFromKtx2(ktxTexture: IKtx2Texture, layers: number, textureFormat = TextureFormat.UNDEFINED, colorSpace: ColorSpace | null = null, label?: string, generateMipmaps?: boolean): ITexture2DArray {
+    public createTexture2DArrayFromKtx2(ktxTexture: Ktx2Texture, layers: number, textureFormat = TextureFormat.UNDEFINED, colorSpace: ColorSpace | null = null, label?: string, generateMipmaps?: boolean): ITexture2DArray {
 
         label = label ?? ktxTexture.filePath;
         if (!(layers > 0)) {
@@ -390,7 +389,7 @@ export abstract class ATextureFactory implements ITextureFactory {
 
     /** @inheritDoc */
     public createCubeTextureFromKtx2(
-        ktxTexture: IKtx2Texture,
+        ktxTexture: Ktx2Texture,
         textureFormat = TextureFormat.UNDEFINED,
         colorSpace: ColorSpace | null = null,
         label?: string,
@@ -446,7 +445,7 @@ export abstract class ATextureFactory implements ITextureFactory {
      * @ai-generated
      */
     public createCubeTextureFacesFromKtx2(
-        ktxTexture: IKtx2Texture,
+        ktxTexture: Ktx2Texture,
         textureFormat = TextureFormat.UNDEFINED,
         colorSpace: ColorSpace | null = null,
         label?: string,
