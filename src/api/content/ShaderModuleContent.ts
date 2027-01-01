@@ -1,7 +1,11 @@
 import mainRenderTargetVS from "../../../shaders/glsl/main_render_target_vs.glsl?raw";
 import mainRenderTargetFS from "../../../shaders/glsl/main_render_target_fs.glsl?raw";
-import spriteVS from "../../../shaders/glsl/sprite_vs.glsl?raw";
-import spriteFS from "../../../shaders/glsl/sprite_fs.glsl?raw";
+import spriteVS from "../../../shaders/glsl/sprite/sprite_vs.glsl?raw";
+import spriteFS from "../../../shaders/glsl/sprite/sprite_fs.glsl?raw";
+import spriteSingleChannelVS from "../../../shaders/glsl/sprite/sprite_single_channel_vs.glsl?raw";
+import spriteSingleChannelFS from "../../../shaders/glsl/sprite/sprite_single_channel_fs.glsl?raw";
+import spriteTwoChannelVS from "../../../shaders/glsl/sprite/sprite_two_channel_vs.glsl?raw";
+import spriteTwoChannelFS from "../../../shaders/glsl/sprite/sprite_two_channel_fs.glsl?raw";
 import skyboxVS from "../../../shaders/glsl/skybox_vs.glsl?raw";
 import skyboxFS from "../../../shaders/glsl/skybox_fs.glsl?raw";
 import inspectTextureMipsVS from "../../../shaders/glsl/inspect/inspect_texture_mips_vs.glsl?raw";
@@ -66,6 +70,18 @@ export const GlslShaderModuleContent : {[id: string]: InternalShader} = {
         "reflection": {}
     },
 
+    "sprite_single_channel": {
+        "vertex": spriteSingleChannelVS,
+        "fragment": spriteSingleChannelFS,
+        "reflection": {}
+    },
+
+    "sprite_two_channel": {
+        "vertex": spriteTwoChannelVS,
+        "fragment": spriteTwoChannelFS,
+        "reflection": {}
+    },
+
     skybox: {
         vertex: skyboxVS,
         fragment: skyboxFS,
@@ -122,7 +138,9 @@ import unlitTextureArrayMaterial from "../../../shaders/wgsl/unlit_texture_array
 import unlitCubeMaterial from "../../../shaders/wgsl/unlit_cube_material.wgsl?raw";
 import meshVertexWgsl from "../../../shaders/wgsl/modules/mesh_vertex.wgsl?raw";
 import forwardBlinnPhongMaterial from "../../../shaders/wgsl/forward_blinn_phong_material.wgsl?raw";
-import sprite from "../../../shaders/wgsl/sprite.wgsl?raw";
+import sprite from "../../../shaders/wgsl/sprite/sprite.wgsl?raw";
+import spriteSingleChannel from "../../../shaders/wgsl/sprite/sprite_single_channel.wgsl?raw";
+import spriteTwoChannel from "../../../shaders/wgsl/sprite/sprite_two_channel.wgsl?raw";
 import inspectTextureMips from "../../../shaders/wgsl/inspect/inspect_texture_mips.wgsl?raw";
 import inspectTextureArrayWgsl from "../../../shaders/wgsl/inspect/inspect_texture_array.wgsl?raw";
 import skyboxWgsl from "../../../shaders/wgsl/skybox.wgsl?raw";
@@ -147,6 +165,8 @@ export const WgslShaderModuleContent: { [id: string]: InternalShader } = {
     unlit_cube_material: { shader: unlitCubeMaterial },
     forward_blinn_phong_material: { shader: forwardBlinnPhongMaterial },
     sprite: { shader: sprite },
+    sprite_single_channel: { shader: spriteSingleChannel },
+    sprite_two_channel: { shader: spriteTwoChannel },
     inspect_texture_mips: { shader: inspectTextureMips },
     inspect_texture_array: { shader: inspectTextureArrayWgsl },
     skybox: { shader: skyboxWgsl },

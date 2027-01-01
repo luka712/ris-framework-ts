@@ -14,7 +14,8 @@ describe("graphics device features", () => {
         expect(features.supportsTextureFormat(TextureFormat.RGBA8_UNORM_SRGB)).toBe(true);
         expect(features.supportsTextureFormat(TextureFormat.DEPTH24_PLUS_STENCIL8)).toBe(true);
         expect(features.supportsTextureFormat(TextureFormat.ASTC_4X4_UNORM)).toBe(false);
-        expect(features.supportsTextureFormat(TextureFormat.R32_FLOAT)).toBe(false);
+        expect(features.supportsTextureFormat(TextureFormat.R32_FLOAT)).toBe(true);
+        expect(features.supportsTextureFormat(TextureFormat.BGRA8_UNORM)).toBe(false);
         expect(features.supportsTextureView).toBe(false);
     });
 

@@ -12,6 +12,15 @@ const _target = vec3.create();
  * Puts a directional light in the scene. Every active `DirectionalLightNode` is applied.
  * The light travels along the node's world forward (-Z); {@link update} copies it into the light
  * (the scene calls it each frame). Position and scale are ignored. Setting colour, intensity or name updates the light.
+ *
+ * @example
+ * ```ts
+ * const sun = new DirectionalLightNode(framework);
+ * sun.setDirection([-0.4, -0.6, 1]);
+ * sun.intensity = 0.8;
+ * scene.add(sun);
+ * ```
+ *
  * @public
  */
 export class DirectionalLightNode extends LightNode {

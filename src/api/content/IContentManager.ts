@@ -6,12 +6,21 @@ import type { IShaderModule } from "../shader/IShaderModule.ts";
 import type { ITexture2D } from "../gpu/texture/ITexture2D.ts";
 import type {ITextureDescriptor} from "../gpu/texture/ITextureDescriptor.ts";
 import {ContentConfig} from "./ContentConfig.ts";
-import type { IKtx2Texture } from "ris-ktx2";
+import type { Ktx2Texture } from "ris-ktx2";
 import type {IMesh} from "../meshes/IMesh.ts";
 import type {ITexture2DArray} from "../gpu/texture/ITexture2DArray.ts";
 import type {ICubeTexture} from "../gpu/texture/ICubeTexture.ts";
 
-/** The content manager. */
+/**
+ * The content manager.
+ *
+ * @example
+ * ```ts
+ * const texture = await framework.content.loadTexture2DAsync("/assets/cat.png");
+ * const ktxTexture = await framework.content.loadTexture2DAsync("/assets/kodim23.ktx2");
+ * const cubeTexture = await framework.content.loadCubeTextureKtx2Async("/assets/skybox.ktx2");
+ * ```
+ */
 export interface IContentManager {
 
     /**
@@ -26,7 +35,7 @@ export interface IContentManager {
      * By default, not cached.
      * @returns The ktx2 texture.
      */
-    loadKtx2Async(path: string, config?: ContentConfig): Promise<IKtx2Texture>;
+    loadKtx2Async(path: string, config?: ContentConfig): Promise<Ktx2Texture>;
 
     /**
      * Loads a shader module.

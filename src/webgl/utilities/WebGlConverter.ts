@@ -182,6 +182,100 @@ export class WebGlConverter {
                 return gl.RGBA8;
             case TextureFormat.RGBA8_UNORM_SRGB:
                 return gl.SRGB8_ALPHA8;
+            case TextureFormat.R8_SNORM:
+                return gl.R8_SNORM;
+            case TextureFormat.R8_UINT:
+                return gl.R8UI;
+            case TextureFormat.R8_SINT:
+                return gl.R8I;
+            case TextureFormat.RG8_SNORM:
+                return gl.RG8_SNORM;
+            case TextureFormat.RG8_UINT:
+                return gl.RG8UI;
+            case TextureFormat.RG8_SINT:
+                return gl.RG8I;
+            case TextureFormat.RGBA8_SNORM:
+                return gl.RGBA8_SNORM;
+            case TextureFormat.RGBA8_UINT:
+                return gl.RGBA8UI;
+            case TextureFormat.RGBA8_SINT:
+                return gl.RGBA8I;
+            case TextureFormat.R16_UINT:
+                return gl.R16UI;
+            case TextureFormat.R16_SINT:
+                return gl.R16I;
+            case TextureFormat.R16_FLOAT:
+                return gl.R16F;
+            case TextureFormat.RG16_UINT:
+                return gl.RG16UI;
+            case TextureFormat.RG16_SINT:
+                return gl.RG16I;
+            case TextureFormat.RG16_FLOAT:
+                return gl.RG16F;
+            case TextureFormat.RGBA16_UINT:
+                return gl.RGBA16UI;
+            case TextureFormat.RGBA16_SINT:
+                return gl.RGBA16I;
+            case TextureFormat.RGBA16_FLOAT:
+                return gl.RGBA16F;
+            case TextureFormat.R32_UINT:
+                return gl.R32UI;
+            case TextureFormat.R32_SINT:
+                return gl.R32I;
+            case TextureFormat.RG32_UINT:
+                return gl.RG32UI;
+            case TextureFormat.RG32_SINT:
+                return gl.RG32I;
+            case TextureFormat.RG32_FLOAT:
+                return gl.RG32F;
+            case TextureFormat.RGBA32_UINT:
+                return gl.RGBA32UI;
+            case TextureFormat.RGBA32_SINT:
+                return gl.RGBA32I;
+            case TextureFormat.RGBA32_FLOAT:
+                return gl.RGBA32F;
+            case TextureFormat.RGB10A2_UNORM:
+                return gl.RGB10_A2;
+            case TextureFormat.RGB10A2_UINT:
+                return gl.RGB10_A2UI;
+            case TextureFormat.RG11B10_UFLOAT:
+                return gl.R11F_G11F_B10F;
+            case TextureFormat.RGB9E5_UFLOAT:
+                return gl.RGB9_E5;
+            case TextureFormat.RGB8_UNORM:
+                return gl.RGB8;
+            case TextureFormat.RGB8_UNORM_SRGB:
+                return gl.SRGB8;
+            case TextureFormat.RGB8_SNORM:
+                return gl.RGB8_SNORM;
+            case TextureFormat.RGB8_UINT:
+                return gl.RGB8UI;
+            case TextureFormat.RGB8_SINT:
+                return gl.RGB8I;
+            case TextureFormat.RGB16_UINT:
+                return gl.RGB16UI;
+            case TextureFormat.RGB16_SINT:
+                return gl.RGB16I;
+            case TextureFormat.RGB16_FLOAT:
+                return gl.RGB16F;
+            case TextureFormat.RGB32_UINT:
+                return gl.RGB32UI;
+            case TextureFormat.RGB32_SINT:
+                return gl.RGB32I;
+            case TextureFormat.RGB32_FLOAT:
+                return gl.RGB32F;
+            case TextureFormat.RGB565_UNORM:
+                return gl.RGB565;
+            case TextureFormat.RGBA4_UNORM:
+                return gl.RGBA4;
+            case TextureFormat.RGB5A1_UNORM:
+                return gl.RGB5_A1;
+            case TextureFormat.R32_FLOAT:
+                return gl.R32F;
+            case TextureFormat.R8_UNORM:
+                return gl.R8;
+            case TextureFormat.RG8_UNORM:
+                return gl.RG8;
             case TextureFormat.DEPTH32_FLOAT:
                 return gl.DEPTH_COMPONENT32F;
             case TextureFormat.DEPTH24_PLUS_STENCIL8:
@@ -206,6 +300,39 @@ export class WebGlConverter {
                 return WebGlConstants.GL_COMPRESSED_RGB8_ETC2;
             case TextureFormat.ETC2_RGB8_UNORM_SRGB:
                 return WebGlConstants.GL_COMPRESSED_SRGB8_ETC2;
+            case TextureFormat.BC4_R_UNORM:
+                return WebGlConstants.GL_COMPRESSED_RED_RGTC1_EXT;
+            case TextureFormat.BC5_RG_UNORM:
+                return WebGlConstants.GL_COMPRESSED_RED_GREEN_RGTC2_EXT;
+            case TextureFormat.EAC_R11_UNORM:
+                return WebGlConstants.GL_COMPRESSED_R11_EAC;
+            case TextureFormat.EAC_RG11_UNORM:
+                return WebGlConstants.GL_COMPRESSED_RG11_EAC;
+
+            case TextureFormat.BC1_RGBA_UNORM:
+                return WebGlConstants.GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
+            case TextureFormat.BC1_RGBA_UNORM_SRGB:
+                return WebGlConstants.GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT;
+            case TextureFormat.BC2_RGBA_UNORM:
+                return WebGlConstants.GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
+            case TextureFormat.BC2_RGBA_UNORM_SRGB:
+                return WebGlConstants.GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT3_EXT;
+            case TextureFormat.BC4_R_SNORM:
+                return WebGlConstants.GL_COMPRESSED_SIGNED_RED_RGTC1_EXT;
+            case TextureFormat.BC5_RG_SNORM:
+                return WebGlConstants.GL_COMPRESSED_SIGNED_RED_GREEN_RGTC2_EXT;
+            case TextureFormat.BC6H_RGB_UFLOAT:
+                return WebGlConstants.GL_COMPRESSED_RGB_BPTC_UNSIGNED_FLOAT;
+            case TextureFormat.BC6H_RGB_FLOAT:
+                return WebGlConstants.GL_COMPRESSED_RGB_BPTC_SIGNED_FLOAT;
+            case TextureFormat.ETC2_RGB8A1_UNORM:
+                return WebGlConstants.GL_COMPRESSED_RGB8_PUNCHTHROUGH_ALPHA1_ETC2;
+            case TextureFormat.ETC2_RGB8A1_UNORM_SRGB:
+                return WebGlConstants.GL_COMPRESSED_SRGB8_PUNCHTHROUGH_ALPHA1_ETC2;
+            case TextureFormat.EAC_R11_SNORM:
+                return WebGlConstants.GL_COMPRESSED_SIGNED_R11_EAC;
+            case TextureFormat.EAC_RG11_SNORM:
+                return WebGlConstants.GL_COMPRESSED_SIGNED_RG11_EAC;
 
             // ASTC
             case TextureFormat.ASTC_4X4_UNORM:
@@ -292,6 +419,63 @@ export class WebGlConverter {
             case TextureFormat.RGBA8_UNORM:
             case TextureFormat.RGBA8_UNORM_SRGB:
                 return gl.RGBA;
+            case TextureFormat.R8_UNORM:
+                return gl.RED;
+            case TextureFormat.RG8_UNORM:
+                return gl.RG;
+            case TextureFormat.R8_SNORM:
+            case TextureFormat.R16_FLOAT:
+            case TextureFormat.R32_FLOAT:
+                return gl.RED;
+            case TextureFormat.R8_UINT:
+            case TextureFormat.R8_SINT:
+            case TextureFormat.R16_UINT:
+            case TextureFormat.R16_SINT:
+            case TextureFormat.R32_UINT:
+            case TextureFormat.R32_SINT:
+                return gl.RED_INTEGER;
+            case TextureFormat.RG8_SNORM:
+            case TextureFormat.RG16_FLOAT:
+            case TextureFormat.RG32_FLOAT:
+                return gl.RG;
+            case TextureFormat.RG8_UINT:
+            case TextureFormat.RG8_SINT:
+            case TextureFormat.RG16_UINT:
+            case TextureFormat.RG16_SINT:
+            case TextureFormat.RG32_UINT:
+            case TextureFormat.RG32_SINT:
+                return gl.RG_INTEGER;
+            case TextureFormat.RGBA8_SNORM:
+            case TextureFormat.RGBA16_FLOAT:
+            case TextureFormat.RGBA32_FLOAT:
+            case TextureFormat.RGB10A2_UNORM:
+            case TextureFormat.RGBA4_UNORM:
+            case TextureFormat.RGB5A1_UNORM:
+                return gl.RGBA;
+            case TextureFormat.RGBA8_UINT:
+            case TextureFormat.RGBA8_SINT:
+            case TextureFormat.RGBA16_UINT:
+            case TextureFormat.RGBA16_SINT:
+            case TextureFormat.RGBA32_UINT:
+            case TextureFormat.RGBA32_SINT:
+            case TextureFormat.RGB10A2_UINT:
+                return gl.RGBA_INTEGER;
+            case TextureFormat.RG11B10_UFLOAT:
+            case TextureFormat.RGB9E5_UFLOAT:
+            case TextureFormat.RGB8_UNORM:
+            case TextureFormat.RGB8_UNORM_SRGB:
+            case TextureFormat.RGB8_SNORM:
+            case TextureFormat.RGB16_FLOAT:
+            case TextureFormat.RGB32_FLOAT:
+            case TextureFormat.RGB565_UNORM:
+                return gl.RGB;
+            case TextureFormat.RGB8_UINT:
+            case TextureFormat.RGB8_SINT:
+            case TextureFormat.RGB16_UINT:
+            case TextureFormat.RGB16_SINT:
+            case TextureFormat.RGB32_UINT:
+            case TextureFormat.RGB32_SINT:
+                return gl.RGB_INTEGER;
             case TextureFormat.DEPTH32_FLOAT:
                 return gl.DEPTH_COMPONENT;
             case TextureFormat.DEPTH24_PLUS_STENCIL8:
@@ -311,7 +495,67 @@ export class WebGlConverter {
         switch (textureFormat) {
             case TextureFormat.RGBA8_UNORM:
             case TextureFormat.RGBA8_UNORM_SRGB:
+            case TextureFormat.R8_UNORM:
+            case TextureFormat.RG8_UNORM:
                 return gl.UNSIGNED_BYTE;
+            case TextureFormat.R8_SNORM:
+            case TextureFormat.R8_SINT:
+            case TextureFormat.RG8_SNORM:
+            case TextureFormat.RG8_SINT:
+            case TextureFormat.RGBA8_SNORM:
+            case TextureFormat.RGBA8_SINT:
+            case TextureFormat.RGB8_SNORM:
+            case TextureFormat.RGB8_SINT:
+                return gl.BYTE;
+            case TextureFormat.R8_UINT:
+            case TextureFormat.RG8_UINT:
+            case TextureFormat.RGBA8_UINT:
+            case TextureFormat.RGB8_UNORM:
+            case TextureFormat.RGB8_UNORM_SRGB:
+            case TextureFormat.RGB8_UINT:
+                return gl.UNSIGNED_BYTE;
+            case TextureFormat.R16_UINT:
+            case TextureFormat.RG16_UINT:
+            case TextureFormat.RGBA16_UINT:
+            case TextureFormat.RGB16_UINT:
+                return gl.UNSIGNED_SHORT;
+            case TextureFormat.R16_SINT:
+            case TextureFormat.RG16_SINT:
+            case TextureFormat.RGBA16_SINT:
+            case TextureFormat.RGB16_SINT:
+                return gl.SHORT;
+            case TextureFormat.R16_FLOAT:
+            case TextureFormat.RG16_FLOAT:
+            case TextureFormat.RGBA16_FLOAT:
+            case TextureFormat.RGB16_FLOAT:
+                return gl.HALF_FLOAT;
+            case TextureFormat.R32_UINT:
+            case TextureFormat.RG32_UINT:
+            case TextureFormat.RGBA32_UINT:
+            case TextureFormat.RGB32_UINT:
+                return gl.UNSIGNED_INT;
+            case TextureFormat.R32_SINT:
+            case TextureFormat.RG32_SINT:
+            case TextureFormat.RGBA32_SINT:
+            case TextureFormat.RGB32_SINT:
+                return gl.INT;
+            case TextureFormat.RGB10A2_UNORM:
+            case TextureFormat.RGB10A2_UINT:
+                return gl.UNSIGNED_INT_2_10_10_10_REV;
+            case TextureFormat.RG11B10_UFLOAT:
+                return gl.UNSIGNED_INT_10F_11F_11F_REV;
+            case TextureFormat.RGB9E5_UFLOAT:
+                return gl.UNSIGNED_INT_5_9_9_9_REV;
+            case TextureFormat.RGB565_UNORM:
+                return gl.UNSIGNED_SHORT_5_6_5;
+            case TextureFormat.RGBA4_UNORM:
+                return gl.UNSIGNED_SHORT_4_4_4_4;
+            case TextureFormat.RGB5A1_UNORM:
+                return gl.UNSIGNED_SHORT_5_5_5_1;
+            case TextureFormat.RG32_FLOAT:
+            case TextureFormat.RGBA32_FLOAT:
+            case TextureFormat.RGB32_FLOAT:
+            case TextureFormat.R32_FLOAT:
             case TextureFormat.DEPTH32_FLOAT:
                 return gl.FLOAT;
             case TextureFormat.DEPTH24_PLUS_STENCIL8:

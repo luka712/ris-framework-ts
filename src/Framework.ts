@@ -29,6 +29,7 @@ import {
     type IRenderPipelineFactory,
     type IComputePipelineFactory,
     type ISpriteBatch,
+    type ISpriteBatchDescriptor,
     type ITextureFactory,
     type ITimeManager,
     type ICanvasManager,
@@ -45,7 +46,6 @@ import { SpriteBatch } from "./api/sprites/SpriteBatch.ts";
 import { WebGlTextureFactory } from "./webgl/texture/WebGlTextureFactory.ts";
 import { WebGlRenderPipelineFactory } from "./webgl/render-pipelines/WebGlRenderPipelineFactory.ts";
 import { InputManager } from "./api/input/InputManager.ts";
-import type { IKtx2Factory } from "ris-ktx2";
 import { Ktx2Factory } from "ris-ktx2";
 import { PowerPreferenceType } from "./api/gpu/PowerPreference.ts";
 import { vec2 } from "gl-matrix";
@@ -62,13 +62,28 @@ import type { IDispatcher } from "./api/dispatcher/IDispatcher.ts";
 import { Dispatcher } from "./api/dispatcher/Dispatcher.ts";
 import { WebGpuComputePipelineFactory } from "./webgpu/compute/pipelines/WebGpuComputePipelineFactory.ts";
 
-/** The Ris framework */
+/**
+ * The Ris framework.
+ *
+ * @example
+ * ```ts
+ * const framework = new Framework({canvas: document.querySelector<HTMLCanvasElement>("#game-canvas")!});
+ * framework.addOnLoadContentListener(async () => {
+ *     // load content
+ * });
+ * framework.addOnRenderListener(() => {
+ *     // draw
+ * });
+ * await framework.initializeAsync();
+ * ```
+ */
 export class Framework implements IFramework {
 
     private readonly _onLoadContentListeners: (() => void)[] = [];
     private readonly _onInitializeListeners: (() => void)[] = [];
     private readonly _onUpdateListeners: ((gameTime: GameTime) => void)[] = [];
     private readonly _onRenderListeners: (() => void)[] = [];
+    private readonly _onFrameEndListeners: (() => void)[] = [];
 
     private _state = State.CREATED;
     private _configuration: IFrameworkConfiguration;
@@ -125,7 +140,7 @@ export class Framework implements IFramework {
         this.materialFactory = new MaterialFactory(this);
         this.lightsFactory = new WebGlLightsFactory(this);
 
-        this.spriteBatch = new SpriteBatch(this);
+        this.spriteBatch = new SpriteBatch(this, {});
         this.cameraFactory = new CameraFactory(this);
         this.timeManager = new TimeManager();
         this.input = new InputManager(this);
@@ -195,7 +210,7 @@ export class Framework implements IFramework {
     public cameraFactory: ICameraFactory;
 
     /** @inheritDoc */
-    public ktx2Factory?: IKtx2Factory;
+    public ktx2Factory?: Ktx2Factory;
 
     /** @inheritDoc */
     public addOnInitializedListener(event: () => void): void {
@@ -235,6 +250,22 @@ export class Framework implements IFramework {
     /** @inheritdoc */
     public removeOnRenderListener(event: () => void): void {
         Framework._removeListener(this._onRenderListeners, event);
+    }
+
+    /**
+     * @ai-generated
+     * @inheritdoc
+     */
+    public addOnFrameEndListener(event: () => void): void {
+        this._onFrameEndListeners.push(event);
+    }
+
+    /**
+     * @ai-generated
+     * @inheritdoc
+     */
+    public removeOnFrameEndListener(event: () => void): void {
+        Framework._removeListener(this._onFrameEndListeners, event);
     }
 
     /**
@@ -314,7 +345,7 @@ export class Framework implements IFramework {
     public readonly input: IInputManager;
 
 
-    /** @inheritdoc */
+    /** @inheritDoc */
     public async initializeAsync(): Promise<void> {
 
         await this._graphicsDevice.initializeAsync();
@@ -333,7 +364,12 @@ export class Framework implements IFramework {
         }
 
         if (this.ktx2Factory) {
-            this.ktx2Factory.initializeAsync();
+            await this.ktx2Factory.initializeAsync();
+
+            // dispose() ran while the KTX2 factory was initializing; do not start the loop on a disposed framework.
+            if (this._disposed) {
+                return;
+            }
         }
 
         this._initializeCore();
@@ -401,7 +437,9 @@ export class Framework implements IFramework {
                 listener();
             }
 
-            this.spriteBatch.frameEnd();
+            for (const listener of this._onFrameEndListeners) {
+                listener();
+            }
             this.renderer.endRenderPass();
             const computeContext = this._computeContext;
             if (computeContext) {
@@ -412,11 +450,7 @@ export class Framework implements IFramework {
         this.canvasManager.runEventLoop();
     }
 
-    /**
-     * Stops the event loop and disposes the framework's services and GL resources,
-     * including per-framework caches such as the default texture and the shader modules.
-     * A new `Framework` afterwards creates fresh resources on its own context. Calling it twice does nothing.
-     */
+    /** @inheritDoc */
     public dispose(): void {
         if (this._disposed) {
             return;
@@ -434,6 +468,11 @@ export class Framework implements IFramework {
         this._onInitializeListeners.length = 0;
         this._onUpdateListeners.length = 0;
         this._onRenderListeners.length = 0;
+        this._onFrameEndListeners.length = 0;
+
+        if (this.spriteBatch.state === State.INITIALIZED) {
+            this.spriteBatch.dispose();
+        }
 
         // Texture factory before the device.
         this._textureFactory.dispose();
@@ -442,5 +481,12 @@ export class Framework implements IFramework {
         this._renderer?.dispose();
         // Device last.
         this.graphicsDevice.dispose();
+    }
+
+    /** @inheritDoc */
+    public createSpriteBatch(descriptor: ISpriteBatchDescriptor): ISpriteBatch {
+        const spriteBatch = new SpriteBatch(this, descriptor);
+        spriteBatch.initialize();
+        return spriteBatch;
     }
 }

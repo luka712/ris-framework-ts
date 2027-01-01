@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KtxDFTransfer, VkFormat, type IKtx2Texture } from "ris-ktx2";
+import { KtxDFTransfer, KtxErrorCode, VkFormat, type Ktx2Texture } from "ris-ktx2";
 import { ColorSpace, OutputColorSpace, TextureFormat } from "../src/api/index.ts";
 import { ATextureFactory } from "../src/api/gpu/texture/ATextureFactory.ts";
 import type { ITextureDescriptor } from "../src/api/gpu/texture/ITextureDescriptor.ts";
@@ -36,14 +36,13 @@ function createFactory(rendererColorSpace = OutputColorSpace.NONE, bc = true) {
     return new TestFactory(framework as any);
 }
 
-function ktx(oetf: KtxDFTransfer, vkFormat: VkFormat, needsTranscoding: boolean): IKtx2Texture {
+function ktx(oetf: KtxDFTransfer, vkFormat: VkFormat, needsTranscoding: boolean): Ktx2Texture {
     return {
         oetf, vkFormat, needsTranscoding,
-        numLevels: 1, width: 4, height: 4, filePath: "test.ktx2",
-        transcodeBasis: () => undefined,
-        getTextureFormatInfo: () => ({ blockWidth: 4, blockHeight: 4, bytesPerBlock: 16 }),
+        numLevels: 1, baseWidth: 4, baseHeight: 4, filePath: "test.ktx2",
+        transcodeBasis: () => KtxErrorCode.Success,
         getImage: () => new Uint8Array(16),
-    } as unknown as IKtx2Texture;
+    } as unknown as Ktx2Texture;
 }
 
 describe("createFromKtx2 follows the file's color space", () => {

@@ -62,6 +62,74 @@ export class WebGpuConverter {
                 return "depth32float";
             case TextureFormat.R32_FLOAT:
                 return "r32float";
+            case TextureFormat.R8_SNORM:
+                return "r8snorm";
+            case TextureFormat.R8_UINT:
+                return "r8uint";
+            case TextureFormat.R8_SINT:
+                return "r8sint";
+            case TextureFormat.RG8_SNORM:
+                return "rg8snorm";
+            case TextureFormat.RG8_UINT:
+                return "rg8uint";
+            case TextureFormat.RG8_SINT:
+                return "rg8sint";
+            case TextureFormat.RGBA8_SNORM:
+                return "rgba8snorm";
+            case TextureFormat.RGBA8_UINT:
+                return "rgba8uint";
+            case TextureFormat.RGBA8_SINT:
+                return "rgba8sint";
+            case TextureFormat.BGRA8_UNORM:
+                return "bgra8unorm";
+            case TextureFormat.BGRA8_UNORM_SRGB:
+                return "bgra8unorm-srgb";
+            case TextureFormat.R16_UINT:
+                return "r16uint";
+            case TextureFormat.R16_SINT:
+                return "r16sint";
+            case TextureFormat.R16_FLOAT:
+                return "r16float";
+            case TextureFormat.RG16_UINT:
+                return "rg16uint";
+            case TextureFormat.RG16_SINT:
+                return "rg16sint";
+            case TextureFormat.RG16_FLOAT:
+                return "rg16float";
+            case TextureFormat.RGBA16_UINT:
+                return "rgba16uint";
+            case TextureFormat.RGBA16_SINT:
+                return "rgba16sint";
+            case TextureFormat.RGBA16_FLOAT:
+                return "rgba16float";
+            case TextureFormat.R32_UINT:
+                return "r32uint";
+            case TextureFormat.R32_SINT:
+                return "r32sint";
+            case TextureFormat.RG32_UINT:
+                return "rg32uint";
+            case TextureFormat.RG32_SINT:
+                return "rg32sint";
+            case TextureFormat.RG32_FLOAT:
+                return "rg32float";
+            case TextureFormat.RGBA32_UINT:
+                return "rgba32uint";
+            case TextureFormat.RGBA32_SINT:
+                return "rgba32sint";
+            case TextureFormat.RGBA32_FLOAT:
+                return "rgba32float";
+            case TextureFormat.RGB10A2_UNORM:
+                return "rgb10a2unorm";
+            case TextureFormat.RGB10A2_UINT:
+                return "rgb10a2uint";
+            case TextureFormat.RG11B10_UFLOAT:
+                return "rg11b10ufloat";
+            case TextureFormat.RGB9E5_UFLOAT:
+                return "rgb9e5ufloat";
+            case TextureFormat.R8_UNORM:
+                return "r8unorm";
+            case TextureFormat.RG8_UNORM:
+                return "rg8unorm";
 
             // BC (texture-compression-bc). WebGPU has no BC1 RGB, the RGBA variant decodes the same blocks.
             case TextureFormat.BC1_RGB_UNORM:
@@ -76,6 +144,10 @@ export class WebGpuConverter {
                 return "bc7-rgba-unorm";
             case TextureFormat.BC7_RGBA_UNORM_SRGB:
                 return "bc7-rgba-unorm-srgb";
+            case TextureFormat.BC4_R_UNORM:
+                return "bc4-r-unorm";
+            case TextureFormat.BC5_RG_UNORM:
+                return "bc5-rg-unorm";
 
             // ETC2 (texture-compression-etc2)
             case TextureFormat.ETC2_RGB8_UNORM:
@@ -86,6 +158,36 @@ export class WebGpuConverter {
                 return "etc2-rgba8unorm";
             case TextureFormat.ETC2_RGBA8_UNORM_SRGB:
                 return "etc2-rgba8unorm-srgb";
+            case TextureFormat.EAC_R11_UNORM:
+                return "eac-r11unorm";
+            case TextureFormat.EAC_RG11_UNORM:
+                return "eac-rg11unorm";
+
+            // More BC / ETC2 / EAC variants
+            case TextureFormat.BC1_RGBA_UNORM:
+                return "bc1-rgba-unorm";
+            case TextureFormat.BC1_RGBA_UNORM_SRGB:
+                return "bc1-rgba-unorm-srgb";
+            case TextureFormat.BC2_RGBA_UNORM:
+                return "bc2-rgba-unorm";
+            case TextureFormat.BC2_RGBA_UNORM_SRGB:
+                return "bc2-rgba-unorm-srgb";
+            case TextureFormat.BC4_R_SNORM:
+                return "bc4-r-snorm";
+            case TextureFormat.BC5_RG_SNORM:
+                return "bc5-rg-snorm";
+            case TextureFormat.BC6H_RGB_UFLOAT:
+                return "bc6h-rgb-ufloat";
+            case TextureFormat.BC6H_RGB_FLOAT:
+                return "bc6h-rgb-float";
+            case TextureFormat.ETC2_RGB8A1_UNORM:
+                return "etc2-rgb8a1unorm";
+            case TextureFormat.ETC2_RGB8A1_UNORM_SRGB:
+                return "etc2-rgb8a1unorm-srgb";
+            case TextureFormat.EAC_R11_SNORM:
+                return "eac-r11snorm";
+            case TextureFormat.EAC_RG11_SNORM:
+                return "eac-rg11snorm";
 
             // ASTC (texture-compression-astc)
             case TextureFormat.ASTC_4X4_UNORM:
@@ -151,7 +253,7 @@ export class WebGpuConverter {
 
     /**
      * Converts a WebGPU texture format back to the framework format.
-     * Returns `TextureFormat.UNDEFINED` for formats the framework has no value for (for example `bgra8unorm`).
+     * Returns `TextureFormat.UNDEFINED` for formats the framework has no value for (for example `depth24plus`).
      */
     public static convertGpuTextureFormat(format: GPUTextureFormat): TextureFormat {
         switch (format) {
@@ -165,6 +267,74 @@ export class WebGpuConverter {
                 return TextureFormat.DEPTH32_FLOAT;
             case "r32float":
                 return TextureFormat.R32_FLOAT;
+            case "r8snorm":
+                return TextureFormat.R8_SNORM;
+            case "r8uint":
+                return TextureFormat.R8_UINT;
+            case "r8sint":
+                return TextureFormat.R8_SINT;
+            case "rg8snorm":
+                return TextureFormat.RG8_SNORM;
+            case "rg8uint":
+                return TextureFormat.RG8_UINT;
+            case "rg8sint":
+                return TextureFormat.RG8_SINT;
+            case "rgba8snorm":
+                return TextureFormat.RGBA8_SNORM;
+            case "rgba8uint":
+                return TextureFormat.RGBA8_UINT;
+            case "rgba8sint":
+                return TextureFormat.RGBA8_SINT;
+            case "bgra8unorm":
+                return TextureFormat.BGRA8_UNORM;
+            case "bgra8unorm-srgb":
+                return TextureFormat.BGRA8_UNORM_SRGB;
+            case "r16uint":
+                return TextureFormat.R16_UINT;
+            case "r16sint":
+                return TextureFormat.R16_SINT;
+            case "r16float":
+                return TextureFormat.R16_FLOAT;
+            case "rg16uint":
+                return TextureFormat.RG16_UINT;
+            case "rg16sint":
+                return TextureFormat.RG16_SINT;
+            case "rg16float":
+                return TextureFormat.RG16_FLOAT;
+            case "rgba16uint":
+                return TextureFormat.RGBA16_UINT;
+            case "rgba16sint":
+                return TextureFormat.RGBA16_SINT;
+            case "rgba16float":
+                return TextureFormat.RGBA16_FLOAT;
+            case "r32uint":
+                return TextureFormat.R32_UINT;
+            case "r32sint":
+                return TextureFormat.R32_SINT;
+            case "rg32uint":
+                return TextureFormat.RG32_UINT;
+            case "rg32sint":
+                return TextureFormat.RG32_SINT;
+            case "rg32float":
+                return TextureFormat.RG32_FLOAT;
+            case "rgba32uint":
+                return TextureFormat.RGBA32_UINT;
+            case "rgba32sint":
+                return TextureFormat.RGBA32_SINT;
+            case "rgba32float":
+                return TextureFormat.RGBA32_FLOAT;
+            case "rgb10a2unorm":
+                return TextureFormat.RGB10A2_UNORM;
+            case "rgb10a2uint":
+                return TextureFormat.RGB10A2_UINT;
+            case "rg11b10ufloat":
+                return TextureFormat.RG11B10_UFLOAT;
+            case "rgb9e5ufloat":
+                return TextureFormat.RGB9E5_UFLOAT;
+            case "r8unorm":
+                return TextureFormat.R8_UNORM;
+            case "rg8unorm":
+                return TextureFormat.RG8_UNORM;
             default:
                 return TextureFormat.UNDEFINED;
         }

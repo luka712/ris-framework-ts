@@ -4,6 +4,7 @@ import {
     LoadAction,
     type RenderPassColorAttachment,
     StoreAction,
+    TextureFormat,
 } from "../../api/index.ts";
 import type { WebGpuGraphicsDevice } from "../WebGpuGraphicsDevice.ts";
 import { WebGpuConverter } from "../utilities/WebGpuConverter.ts";
@@ -63,6 +64,29 @@ export class WebGpuRenderPass implements IRenderPass {
             throw new Error("WebGpuRenderPass: a color attachment needs a swap chain, view or texture.");
         }
         this._colorAttachments[index] = value;
+    }
+
+    /**
+     * The format of the color attachment at `index`, as the GPU pass sees it: the swap chain's view format,
+     * the texture view's format, or the texture's own format.
+     * @throws Error when the index is out of range or the attachment has no swap chain, view or texture.
+     * @ai-generated
+     */
+    public getColorAttachmentFormat(index: number): TextureFormat {
+        const attachment = this._colorAttachments[index];
+        if (!attachment) {
+            throw new Error(`WebGpuRenderPass.getColorAttachmentFormat: color attachment index ${index} is out of range [0, ${this._colorAttachments.length - 1}].`);
+        }
+        if (attachment.swapChain) {
+            return (attachment.swapChain as WebGpuSwapChain).textureFormat;
+        }
+        if (attachment.view) {
+            return attachment.view.viewFormat;
+        }
+        if (attachment.texture) {
+            return attachment.texture.textureFormat;
+        }
+        throw new Error(`WebGpuRenderPass.getColorAttachmentFormat: color attachment ${index} has no swap chain, view or texture.`);
     }
 
     private _buildDescriptor(): GPURenderPassDescriptor {

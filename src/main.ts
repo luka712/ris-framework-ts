@@ -8,6 +8,7 @@ import {
   Color,
   type IFramework, IFrameworkConfiguration,
   type ISampler,
+  type ISpriteBatch,
   type ITexture2D,
   Rect,
   SamplerDescriptor,
@@ -61,13 +62,14 @@ framework.addOnInitializedListener(() => {
   desc.magFilter = SamplerFilter.NEAREST;
   // desc.label = "Label";
   sampler = framework.graphicsDevice.createSampler(desc);
+  spriteBatch = framework.createSpriteBatch({ sampler });
 });
+
+let spriteBatch: ISpriteBatch;
 
 framework.addOnRenderListener(() =>
 {
-  const spriteBatch = framework.spriteBatch;
-
-  spriteBatch.begin(undefined, sampler);
+  spriteBatch.begin();
   spriteBatch.drawRect(rect, color);
   if(tex != null){
     spriteBatch.draw(tex, texRect, whiteColor);

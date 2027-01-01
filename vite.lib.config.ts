@@ -1,19 +1,17 @@
 import {defineConfig} from "vite";
-import {stubRisKtx2NodeModule} from "./vite.config.ts";
 
 const externalPackages = [
     "gl-matrix",
+    "ris-ktx2",
 ];
 
 /**
  * Library build. The sample page stays on `vite.config.ts`.
  * Direct dependencies stay external so a consumer resolves them from its own install.
- * `ris-ktx2` is bundled with the Node loader stubbed out. Its published entry has no
- * browser export, and a consumer Vite build otherwise fails on `node:fs`.
+ * `ris-ktx2` is external too, so the consumer loads a single shared copy and its wasm.
  * Vite inlines the `?raw` GLSL imports into the emitted JavaScript.
  */
 export default defineConfig({
-    plugins: [stubRisKtx2NodeModule()],
     publicDir: false,
     build: {
         lib: {

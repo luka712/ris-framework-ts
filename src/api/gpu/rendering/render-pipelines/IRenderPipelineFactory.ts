@@ -1,7 +1,9 @@
 import type { ITexture2D } from "../../texture/ITexture2D.ts";
 import type { IMainRenderTargetRenderPipeline } from "./IMainRenderTargetRenderPipeline.ts";
 import type { IUniformBuffer } from "../../buffers/IUniformBuffer.ts";
-import type { ISpriteRenderPipeline } from "./ISpriteRenderPipeline.ts";
+import type { ISpriteRenderPipeline } from "./sprite/ISpriteRenderPipeline.ts";
+import type { ISingleChannelSpriteRenderPipeline } from "./sprite/ISingleChannelSpriteRenderPipeline.ts";
+import type { ITwoChannelSpriteRenderPipeline } from "./sprite/ITwoChannelSpriteRenderPipeline.ts";
 import type { ISkyboxRenderPipeline } from "./ISkyboxRenderPipeline.ts";
 import type { IInspectTextureMipsRenderPipeline } from "./inspect/IInspectTextureMipsRenderPipeline.ts";
 import type { IUnlitRenderPipeline } from "./IUnlitRenderPipeline.ts";
@@ -60,6 +62,22 @@ export interface IRenderPipelineFactory {
      * @returns The sprite render pipeline.
      */
     createSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISpriteRenderPipeline;
+
+    /**
+     * Creates the single channel sprite render pipeline. The red channel is shown as grayscale.
+     * @param projectionViewBuffer - The projection view buffer.
+     * @returns The single channel sprite render pipeline.
+     * @ai-generated
+     */
+    createSingleChannelSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ISingleChannelSpriteRenderPipeline;
+
+    /**
+     * Creates the two channel sprite render pipeline. The red and green channels are shown, blue is 0.
+     * @param projectionViewBuffer - The projection view buffer.
+     * @returns The two channel sprite render pipeline.
+     * @ai-generated
+     */
+    createTwoChannelSpriteRenderPipeline(projectionViewBuffer: IUniformBuffer): ITwoChannelSpriteRenderPipeline;
 
     /**
      * Creates the skybox render pipeline.

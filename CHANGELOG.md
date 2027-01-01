@@ -4,30 +4,67 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 An unreleased version is dated `{{YYYY-MM-DD}}`; the publish pipeline fills in the date when it is merged to `main`.
 
-## [0.5.0] - {{YYYY-MM-DD}}
-
-Compared with 0.4.0.
+## [0.7.0] - {{YYYY-MM-DD}}
 
 ### Breaking changes
 
-- The scene is a node tree under `scene.root`; `scene.add` and `scene.remove` take a `Node`. `ISceneObject`, `SceneMesh`, `TransformNode`, `scene.nodes`, `scene.sceneMeshes`, the `scene.camera` setter, `scene.addLight`/`removeLight` and `scene.activeAmbientLight` are removed. Use `MeshNode`, `CameraNode3D`, `SkyboxNode` and the light nodes.
-- `PointLight` and `DirectionalLight` have no transform. They have plain `position` and `direction`; `setPosition`/`getPosition` and `setDirection`/`getDirection` are removed.
-- The lights factory interface `AmbientLightFactory` is now `LightsFactory`.
+- Public API now uses the ris-ktx2 types `Ktx2Texture` and `Ktx2Factory` instead of `IKtx2Texture` and `IKtx2Factory`.
+- `TextureFormat`, `ColorSpace`, and `OutputColorSpace` string values are now lowercase kebab-case, for example `"rg8-unorm"`.
+- `GpuBackend` values are now strings instead of numbers: `"default"`, `"web-gpu"`, and `"web-gl"`.
 
 ### Added
 
-- Cube textures (`ICubeTexture`) on WebGL and WebGPU, with `textureFactory.createCubeTexture`, `createCubeTextureFromKtx2` and `createCubeTextureFacesFromKtx2`.
-- `content.loadCubeTextureAsync` (six face images), `loadCubeTextureKtx2Async` and `loadCubeTextureFacesKtx2Async`.
-- Skybox material, skybox pipelines and `SkyboxNode` on WebGL and WebGPU, and the skybox example.
-- Scene nodes: `Node`, `Node2D`, `Node3D`, `CameraNode3D`, `MeshNode`, `SkyboxNode`, and `AmbientLightNode`, `DirectionalLightNode` and `PointLightNode`.
-- `LightsFactory.createDirectionalLight` and `createPointLight`.
-- `geometryBuilder.cubeGeometry` and `sphereGeometry`.
-- Unlit cube material: `materialFactory.createUnlitCubeMaterial`, sampling a cube texture with the object-space position, and the `unlit_cube` example.
+- `TextureFormatInfo` in the framework.
+- API docs are published to GitHub Pages, and TSDoc recognizes the `@ai-generated` tag.
 
 ### Changed
 
-- When `outputColorSpace` is `SRGB`, the main render target is `RGBA8_UNORM_SRGB`. Changing `outputColorSpace` recreates it at the end of the next frame. The unused gamma uniform and `linearToGamma` are removed. See [`guides/color-output.md`](guides/color-output.md).
-- Updated `ris-ktx2` from 0.3.0 to 0.4.0-dev.21 (npm `next`, built from the development branch).
+- Depends on the published `ris-ktx2` 0.6.0 as an external dependency.
+
+### Fixed
+
+- Basis transcoding errors now throw an error naming the error code and target format.
+- Basis textures no longer auto-select PVRTC1, which ris-ktx2 cannot transcode to; PVRTC-only devices use RGBA32.
+- `ContentManager.loadTexture2DArrayAsync()` creates a 2D texture array with all layers of a KTX2 file.
+- `Framework.initializeAsync()` waits for the KTX2 factory to initialize.
+
+## [0.6.0] - 2026-12-19
+
+### Added
+
+- Single and two channel sprite pipelines for R and RG textures.
+- `ISpriteBatchDescriptor` with optional `createPipeline`, `sampler` and `projectionViewBuffer`. With a `projectionViewBuffer`, no default camera is created.
+- Frame end listeners on the framework.
+- Basis Universal transcoding to `BC1_RGB` and `ETC2_RGB8`.
+- WebGL2 upload of packed formats such as `RGB565_UNORM`, `RGBA4_UNORM` and `RGB10A2_UNORM`.
+- Texture format and mip level helpers in `TextureUtilities`.
+
+### Changed
+
+- `TextureUtilities` moved to `src/api/utilities`.
+- Unused sprite draw commands release their pipeline after 600 frames.
+- Updated `ris-ktx2` to 0.5.0 from npm.
+
+## [0.5.0] - 2026-12-08
+
+### Breaking changes
+
+- The scene is now a node tree under `scene.root`. `ISceneObject`, `SceneMesh` and `TransformNode` are removed; use `MeshNode`, `CameraNode3D`, `SkyboxNode` and the light nodes.
+- `PointLight` and `DirectionalLight` have plain `position` and `direction` instead of a transform.
+- `AmbientLightFactory` is now `LightsFactory`.
+
+### Added
+
+- Cube textures on WebGL and WebGPU, including loading from KTX2.
+- Skybox material and `SkyboxNode`.
+- Scene and light nodes.
+- `cubeGeometry` and `sphereGeometry`.
+- Unlit cube material.
+
+### Changed
+
+- The main render target is sRGB when `outputColorSpace` is `SRGB`; gamma is removed. See [`guides/color-output.md`](guides/color-output.md).
+- Updated `ris-ktx2` to 0.4.0.
 
 ## [0.4.0] - 2026-11-22
 

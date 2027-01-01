@@ -1,6 +1,6 @@
 # ris-framework
 
-A browser WebGL2 framework for TypeScript, published as an ES module (version 0.2.0). Runtime dependencies are `gl-matrix` and `ris-ktx2`.
+A browser WebGL2 framework for TypeScript, published as an ES module (version 0.6.0). Runtime dependencies are `gl-matrix` and `ris-ktx2`.
 
 ```sh
 npm install ris-framework
@@ -159,3 +159,7 @@ See [`guides/CONVENTIONS.md`](guides/CONVENTIONS.md). In short: no static pass-t
 - `SpriteBatch` ignores rotation.
 
 Branch and publish rules are in [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## Support
+
+If you find this useful, you can support it at [Buy Me a Coffee](https://buymeacoffee.com/lerkapic).

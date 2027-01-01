@@ -8,4 +8,5 @@ export * from "./TextureFormat.ts";
 export * from "./view/ITextureView2D.ts";
 export * from "./ITextureFactory.ts";
 export * from "./ITextureDescriptor.ts";
-export * from "./TextureUtilities.ts";
+export * from "../../utilities/TextureUtilities.ts";
+export * from "./TextureFormatInfo.ts";

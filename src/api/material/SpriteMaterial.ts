@@ -6,7 +6,7 @@ import type { ITexture2D } from "../gpu/texture/ITexture2D.ts";
 import type { ISampler } from "../gpu/sampler/ISampler.ts";
 import type { IFramework } from "../IFramework.ts";
 import type { IUniformBuffer } from "../gpu/buffers/IUniformBuffer.ts";
-import type { ISpriteRenderPipeline } from "../gpu/rendering/render-pipelines/ISpriteRenderPipeline.ts";
+import type { ISpriteRenderPipeline } from "../gpu/rendering/render-pipelines/sprite/ISpriteRenderPipeline.ts";
 import type { IMaterial } from "./IMaterial.ts";
 import type { ICamera } from "../camera/ICamera.ts";
 

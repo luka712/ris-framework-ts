@@ -8,7 +8,6 @@ import {
     type IUniformBuffer,
     type IVertexBuffer,
     State,
-    TextureFormat,
 } from "../../api/index.ts";
 import {VertexBufferLayout} from "../../core/rendering/vertex-buffer-layout.ts";
 import {AWebGpuRenderPipeline} from "./AWebGpuRenderPipeline.ts";
@@ -134,12 +133,12 @@ export class WebGpuSkyboxRenderPipeline extends AWebGpuRenderPipeline implements
             entries.createSamplerBindGroupLayoutEntry(1, GPUShaderStage.FRAGMENT),
         ], `${SHADER_ID} texture group layout`);
 
-        // The main render target is always linear RGBA8_UNORM; the blit encodes to sRGB.
+        // Built for the current main render target format; other formats are built on demand when drawing.
         this._createGpuPipeline(
             `${SHADER_ID} pipeline`,
             module.shader!,
             [this._cameraGroupLayout, this._textureGroupLayout],
-            TextureFormat.RGBA8_UNORM,
+            this._framework.renderer.preferredTextureFormat,
             this._framework.renderer.preferredDepthStencilFormat);
 
         this._state = State.INITIALIZED;
@@ -194,6 +193,7 @@ export class WebGpuSkyboxRenderPipeline extends AWebGpuRenderPipeline implements
         const ib = indexBuffer as WebGpuIndexBuffer;
         const encoder = this._graphicsDevice.gpuRenderPassEncoder;
 
+        this._useGpuPipelineForCurrentPass();
         encoder.setPipeline(this._gpuPipeline!);
         encoder.setVertexBuffer(0, vb.gpuBuffer, 0, vb.byteSize);
         // The index buffer was allocated padded to 4 bytes; bind the padded size.
