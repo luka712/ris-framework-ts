@@ -1,10 +1,10 @@
 import type {WebGlGraphicsDevice} from "../WebGlGraphicsDevice.ts";
 import {WebGlUtilities} from "../utilities/WebGlUtilities.ts";
+import {WebGlConverter} from "../utilities/WebGlConverter.ts";
 import {type IFramework, ShaderStage} from "../../api";
 import {GlslShaderModuleContent, type InternalShader} from "../../api/content/ShaderModuleContent.ts";
-import { AShaderModule } from "../../api/shader/AShaderModule.ts";
-import type {ShaderReflection, ShaderUniformBlock} from "../../api/shader/ShaderReflection.ts";
-
+import {AShaderModule} from "../../api/shader/AShaderModule.ts";
+import type {ShaderReflection, ShaderUniformBlock, StageInput} from "../../api/shader/ShaderReflection.ts";
 
 
 /**
@@ -108,13 +108,25 @@ export class WebGlShaderModule extends AShaderModule {
 
         const gl = this._gl;
 
+        // Attributes
+        const inputs: StageInput[] = [];
+        const attributeCount = gl.getProgramParameter(program, gl.ACTIVE_ATTRIBUTES);
+
+        for (let i = 0; i < attributeCount; i++) {
+            const attribute = gl.getActiveAttrib(program, i) as WebGLActiveInfo;
+            const location = gl.getAttribLocation(program, attribute.name);
+
+            inputs.push({
+                name: attribute.name,
+                location: location,
+                format: WebGlConverter.convertGlEnumToVertexFormat(this._gl, attribute.type),
+                size: attribute.size,
+            });
+        }
+
         // Uniform blocks.
         const activeUniformBlocks: ShaderUniformBlock[] = [];
-
-        const blockCount = gl.getProgramParameter(
-            program,
-            gl.ACTIVE_UNIFORM_BLOCKS
-        );
+        const blockCount = gl.getProgramParameter(program, gl.ACTIVE_UNIFORM_BLOCKS);
 
         for (let i = 0; i < blockCount; i++) {
             const name = gl.getActiveUniformBlockName(program, i) as string;
@@ -142,11 +154,13 @@ export class WebGlShaderModule extends AShaderModule {
             activeUniformBlocks.push({
                 name,
                 blockSize,
-                binding,
+                location: binding,
+                group: 0,
             });
         }
 
         return {
+            inputs,
             activeUniformBlocks,
         }
     }

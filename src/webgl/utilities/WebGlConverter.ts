@@ -588,6 +588,26 @@ export class WebGlConverter {
     }
 
     /**
+     * Converts VertexFormat to the number of components for WebGL vertex attribute pointer.
+     * @param vertexFormat The VertexFormat.
+     * @returns The number of components for WebGL vertex attribute pointer.
+     */
+    public static convertGlEnumToVertexFormat(gl: WebGL2RenderingContext, value: number): number {
+        switch (value) {
+            case gl.FLOAT:
+                return VertexFormat.FLOAT_32;
+            case gl.FLOAT_VEC2:
+                return VertexFormat.FLOAT_32X2;
+            case gl.FLOAT_VEC3:
+                return VertexFormat.FLOAT_32X3;
+            case gl.FLOAT_VEC4:
+                return VertexFormat.FLOAT_32X4;
+            default:
+                throw new Error(`WebGlConverter.convertVertexFormat: vertex format ${value} is not implemented for WebGL2.`);
+        }
+    }
+
+    /**
      * Converts SamplerFilter to the WebGL magnification filter enum.
      * @param gl The WebGL2RenderingContext.
      * @param filter The SamplerFilter.

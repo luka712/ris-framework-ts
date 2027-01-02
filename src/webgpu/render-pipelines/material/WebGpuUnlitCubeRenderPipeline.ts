@@ -67,11 +67,11 @@ export class WebGpuUnlitCubeRenderPipeline extends AWebGpuRenderPipeline impleme
         this._projectionViewBuffer = projectionViewBuffer;
         this._modelBuffer = modelBuffer;
         this._materialBuffer = materialBuffer;
-        this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
+        this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Layout()];
     }
 
     /** @inheritDoc */
-    public readonly geometryFormat = GeometryFormat.POS3_COLOR4_TEXTURECOORDS2;
+    public readonly geometryFormat = GeometryFormat.POS3_COLOR4;
 
     /** @inheritDoc */
     public get projectionViewBuffer(): IUniformBuffer {

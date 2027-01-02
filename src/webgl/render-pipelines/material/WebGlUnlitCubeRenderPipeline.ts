@@ -33,7 +33,6 @@ export class WebGlUnlitCubeRenderPipeline extends AWebGlRenderPipeline implement
     private _cameraBinding!: number;
     private _modelBinding!: number;
     private _materialBinding!: number;
-    private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
     /**
@@ -61,7 +60,7 @@ export class WebGlUnlitCubeRenderPipeline extends AWebGlRenderPipeline implement
     }
 
     /** @inheritDoc */
-    public readonly geometryFormat = GeometryFormat.POS3_COLOR4_TEXTURECOORDS2;
+    public readonly geometryFormat = GeometryFormat.POS3_COLOR4;
 
     /** @inheritdoc */
     public get projectionViewBuffer(): IUniformBuffer {
@@ -124,22 +123,18 @@ export class WebGlUnlitCubeRenderPipeline extends AWebGlRenderPipeline implement
         this._program = module.program!;
         this._reflection = module.reflection!;
         this._texture = (this._framework.textureFactory as WebGlTextureFactory).getOrCreateDefaultCubeTexture();
-        this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
+        this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Layout()];
         this._setupUniformBuffers();
-        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
-        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.binding;
-        this._materialBinding = this._reflection.activeUniformBlocks.find(b => b.name === "MaterialBuffer")!.binding;
+        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.location;
+        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.location;
+        this._materialBinding = this._reflection.activeUniformBlocks.find(b => b.name === "MaterialBuffer")!.location;
         super.initialize();
         this._state = State.INITIALIZED;
     }
 
     /** @inheritdoc */
-    protected _provideBuffers(): WebGLBuffer[] | undefined | null {
-        if (this._lastVertexBuffer === null) {
-            return null;
-        }
-        this._buffersArray[0] = this._lastVertexBuffer.buffer!;
-        return this._buffersArray;
+    protected _provideBuffer(): WebGLBuffer | null {
+        return this._lastVertexBuffer?.buffer ?? null;
     }
 
     /**

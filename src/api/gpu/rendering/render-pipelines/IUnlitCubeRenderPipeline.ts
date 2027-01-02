@@ -4,7 +4,7 @@ import type { IRenderPipeline } from "./IRenderPipeline.ts";
 import type { IUniformBuffer } from "../../buffers/IUniformBuffer.ts";
 
 /**
- * The unlit cube render pipeline. Same layout as {@link IUnlitRenderPipeline}, but the diffuse texture is a cube texture.
+ * The unlit cube render pipeline. Uses position and color vertices; the diffuse texture is a cube texture.
  * @public
  */
 export interface IUnlitCubeRenderPipeline extends IRenderPipeline {

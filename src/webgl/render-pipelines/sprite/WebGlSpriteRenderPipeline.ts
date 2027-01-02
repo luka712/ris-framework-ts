@@ -28,7 +28,6 @@ export class WebGlSpriteRenderPipeline extends AWebGlRenderPipeline implements I
     private _texture: WebGlTexture2D = null!;
     private _sampler?: WebGlSampler;
     private _projectionViewBuffer: WebGlUniformBuffer;
-    private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
     /**
@@ -82,7 +81,7 @@ export class WebGlSpriteRenderPipeline extends AWebGlRenderPipeline implements I
         this._createResources();
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
         this._setupUniformBuffers();
-        this._cameraBinding = module.reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
+        this._cameraBinding = module.reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.location;
         super.initialize();
         this._state = State.INITIALIZED;
     }
@@ -95,13 +94,8 @@ export class WebGlSpriteRenderPipeline extends AWebGlRenderPipeline implements I
 
 
     /** @inheritdoc */
-    protected _provideBuffers(): WebGLBuffer[] | undefined | null {
-        if (this._lastVertexBuffer === null) {
-            return null;
-        }
-
-        this._buffersArray[0] = this._lastVertexBuffer.buffer!;
-        return this._buffersArray;
+    protected _provideBuffer(): WebGLBuffer | null {
+        return this._lastVertexBuffer?.buffer ?? null;
     }
 
     /** @inheritdoc */
@@ -114,7 +108,6 @@ export class WebGlSpriteRenderPipeline extends AWebGlRenderPipeline implements I
         const webGlVertexBuffer = vertexBuffer as WebGlVertexBuffer;
         const webGlIndexBuffer = indexBuffer as WebGLIndexBuffer;
         const webGlSampler = this._sampler ?? this._defaultTextureSampler;
-
 
         // this.primitiveState.apply(this._gl);
         //  this._blendState.apply(this._gl);

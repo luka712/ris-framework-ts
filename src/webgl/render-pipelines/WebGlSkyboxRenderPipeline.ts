@@ -35,7 +35,6 @@ export class WebGlSkyboxRenderPipeline extends AWebGlRenderPipeline implements I
     private _sampler?: WebGlSampler;
     private _projectionBuffer: WebGlUniformBuffer;
     private _viewBuffer: WebGlUniformBuffer;
-    private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
     /**
@@ -102,8 +101,8 @@ export class WebGlSkyboxRenderPipeline extends AWebGlRenderPipeline implements I
         this._createResources();
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Layout()];
         this._setupUniformBuffers();
-        this._projectionBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ProjectionBuffer")!.binding;
-        this._viewBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ViewBuffer")!.binding;
+        this._projectionBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ProjectionBuffer")!.location;
+        this._viewBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ViewBuffer")!.location;
         super.initialize();
         this._state = State.INITIALIZED;
     }
@@ -113,13 +112,8 @@ export class WebGlSkyboxRenderPipeline extends AWebGlRenderPipeline implements I
     }
 
     /** @inheritdoc */
-    protected _provideBuffers(): WebGLBuffer[] | undefined | null {
-        if (this._lastVertexBuffer === null) {
-            return null;
-        }
-
-        this._buffersArray[0] = this._lastVertexBuffer.buffer!;
-        return this._buffersArray;
+    protected _provideBuffer(): WebGLBuffer | null {
+        return this._lastVertexBuffer?.buffer ?? null;
     }
 
     /** @inheritdoc */

@@ -82,8 +82,8 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
     public readonly geometryFormat = GeometryFormat.POS3_TEXTURECOORDS2;
 
     /** @inheritdoc */
-    protected _provideBuffers(): WebGLBuffer[] {
-        return [this._vertexBuffer.buffer!];
+    protected _provideBuffer(): WebGLBuffer | null {
+        return this._vertexBuffer.buffer!;
     }
 
     /** @inheritdoc */
@@ -107,7 +107,7 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
         this._createResources();
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float2Layout()];
         this._setupUniformBuffers();
-        this._fragmentDataBinding = this._reflection.activeUniformBlocks.find(b => b.name === "FragmentDataBuffer")!.binding;
+        this._fragmentDataBinding = this._reflection.activeUniformBlocks.find(b => b.name === "FragmentDataBuffer")!.location;
         super.initialize();
 
         this._fragmentDataBuffer = this._framework.bufferFactory.createUniformBuffer(

@@ -1,10 +1,10 @@
 import type {WebGpuGraphicsDevice} from "../WebGpuGraphicsDevice.ts";
 import {WebGpuUtilities} from "../utilities/WebGpuUtilities.ts";
-import {type IFramework, ShaderStage} from "../../api";
+import {type IFramework, ShaderStage, VertexFormat} from "../../api";
 import {WgslShaderModuleContent, type InternalShader} from "../../api/content/ShaderModuleContent.ts";
 import {AShaderModule} from "../../api/shader/AShaderModule.ts";
-import type {ShaderReflection} from "../../api/shader/ShaderReflection.ts";
-import { WgslReflect } from "wgsl_reflect";
+import type {ShaderReflection, StageInput} from "../../api/shader/ShaderReflection.ts";
+import { WgslReflect, type TypeInfo } from "wgsl_reflect";
 
 
 /**
@@ -75,13 +75,61 @@ export class WebGpuShaderModule extends AShaderModule {
 
     private _createReflectionData(source: string): ShaderReflection {
         const reflect = new WgslReflect(source);
+        const inputs: StageInput[] = [];
 
-        console.dir(reflect);
-
-        // TODO: test
+        if (reflect.entry.vertex.length > 1) {
+            throw new Error("WebGpuShaderModule: shaders with multiple vertex entry points are not supported.");
+        }
+        const vertex = reflect.entry.vertex[0];
+        if (vertex) {
+            for (const input of vertex.inputs) {
+                if (input.locationType === "builtin") {
+                    continue;
+                }
+                if (input.locationType !== "location" || typeof input.location !== "number") {
+                    throw new Error(`WebGpuShaderModule: unsupported location for vertex input '${input.name}': ${input.locationType} (${input.location}).`);
+                }
+                inputs.push({
+                    name: input.name,
+                    format: this._vertexFormat(input.name, input.type),
+                    location: input.location,
+                    size: 1,
+                });
+            }
+        }
+        inputs.sort((a, b) => a.location - b.location);
 
         return {
-            activeUniformBlocks : []
+            inputs,
+            activeUniformBlocks: reflect.uniforms.map(uniform => ({
+                name: uniform.name,
+                blockSize: uniform.size,
+                group: uniform.group,
+                location: uniform.binding,
+            }))
+        };
+    }
+
+    /**
+     * Maps a WGSL vertex input type to a vertex format.
+     * @ai-generated
+     */
+    private _vertexFormat(name: string, type: TypeInfo | null): VertexFormat {
+        const typeName = type?.getTypeName();
+        switch (typeName) {
+            case "f32":
+                return VertexFormat.FLOAT_32;
+            case "vec2<f32>":
+            case "vec2f":
+                return VertexFormat.FLOAT_32X2;
+            case "vec3<f32>":
+            case "vec3f":
+                return VertexFormat.FLOAT_32X3;
+            case "vec4<f32>":
+            case "vec4f":
+                return VertexFormat.FLOAT_32X4;
+            default:
+                throw new Error(`WebGpuShaderModule: unsupported type '${typeName}' for vertex input '${name}'.`);
         }
     }
 

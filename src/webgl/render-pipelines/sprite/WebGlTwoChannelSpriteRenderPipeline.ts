@@ -31,7 +31,6 @@ export class WebGlTwoChannelSpriteRenderPipeline extends AWebGlRenderPipeline im
     private _texture: WebGlTexture2D = null!;
     private _sampler?: WebGlSampler;
     private _projectionViewBuffer: WebGlUniformBuffer;
-    private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
     /**
@@ -85,7 +84,7 @@ export class WebGlTwoChannelSpriteRenderPipeline extends AWebGlRenderPipeline im
         this._createResources();
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
         this._setupUniformBuffers();
-        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
+        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.location;
         super.initialize();
         this._state = State.INITIALIZED;
     }
@@ -98,13 +97,8 @@ export class WebGlTwoChannelSpriteRenderPipeline extends AWebGlRenderPipeline im
 
 
     /** @inheritdoc */
-    protected _provideBuffers(): WebGLBuffer[] | undefined | null {
-        if (this._lastVertexBuffer === null) {
-            return null;
-        }
-
-        this._buffersArray[0] = this._lastVertexBuffer.buffer!;
-        return this._buffersArray;
+    protected _provideBuffer(): WebGLBuffer | null {
+        return this._lastVertexBuffer?.buffer ?? null;
     }
 
     /** @inheritdoc */

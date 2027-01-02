@@ -48,7 +48,6 @@ export class WebGlForwardBlinnPhongRenderPipeline extends AWebGlRenderPipeline i
     private _cameraPositionBuffer: WebGlUniformBuffer;
     private _maxDirectionalLights = DEFAULT_DIRECTIONAL_LIGHTS_COUNT;
     private _maxPointLights = DEFAULT_POINT_LIGHTS_COUNT;
-    private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
     /**
@@ -198,11 +197,11 @@ export class WebGlForwardBlinnPhongRenderPipeline extends AWebGlRenderPipeline i
         this._reflection = module.reflection!;
         this._createResources();
         this._setupUniformBuffers();
-        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
-        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.binding;
-        this._materialBinding = this._reflection.activeUniformBlocks.find(b => b.name === "MaterialBuffer")!.binding;
-        this._lightsBinding = this._reflection.activeUniformBlocks.find(b => b.name === "LightsBuffer")!.binding;
-        this._cameraPositionBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraPositionBuffer")!.binding;
+        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.location;
+        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.location;
+        this._materialBinding = this._reflection.activeUniformBlocks.find(b => b.name === "MaterialBuffer")!.location;
+        this._lightsBinding = this._reflection.activeUniformBlocks.find(b => b.name === "LightsBuffer")!.location;
+        this._cameraPositionBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraPositionBuffer")!.location;
     }
 
     private _createResources(): void {
@@ -213,13 +212,8 @@ export class WebGlForwardBlinnPhongRenderPipeline extends AWebGlRenderPipeline i
 
 
     /** @inheritdoc */
-    protected _provideBuffers(): WebGLBuffer[] | undefined | null {
-        if (this._lastVertexBuffer === null) {
-            return null;
-        }
-
-        this._buffersArray[0] = this._lastVertexBuffer.buffer!;
-        return this._buffersArray;
+    protected _provideBuffer(): WebGLBuffer | null {
+        return this._lastVertexBuffer?.buffer ?? null;
     }
 
     /** @inheritdoc */

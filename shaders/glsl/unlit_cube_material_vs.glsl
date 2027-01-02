@@ -2,7 +2,6 @@
 
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec4 a_color;
-layout(location = 2) in vec2 a_texCoord;
 
 out vec4 v_color;
 out vec3 v_texCoords;
@@ -21,6 +20,6 @@ void main()
 {
 	gl_Position = projectionView * model * vec4(a_position, 1.0);
 	v_color = a_color;
-	// Object-space position is the cubemap direction. a_texCoord is unused (same vertex layout as unlit).
+	// Object-space position is the cubemap direction.
 	v_texCoords = a_position;
 }

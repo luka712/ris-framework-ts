@@ -12,11 +12,14 @@ describe("GeometryUtilities", () => {
             .toBe(12 * Float32Array.BYTES_PER_ELEMENT);
     });
 
+    it("returns the byte stride of the skybox and main render target vertices", () => {
+        expect(GeometryUtilities.stride(GeometryFormat.POS3_COLOR4)).toBe(7 * Float32Array.BYTES_PER_ELEMENT);
+        expect(GeometryUtilities.stride(GeometryFormat.POS3_TEXTURECOORDS2)).toBe(5 * Float32Array.BYTES_PER_ELEMENT);
+    });
+
     it("throws for geometry formats that have no stride", () => {
         const unsupported = [
-            GeometryFormat.POS3_COLOR4,
             GeometryFormat.POS3_COLOR4_TEXTURECOORDS2_ALIGNED,
-            GeometryFormat.POS3_TEXTURECOORDS2,
         ];
 
         for (const format of unsupported) {

@@ -19,11 +19,15 @@ function fakeGl(name: string) {
         createProgram: make("program"),
         getError: () => 0,
         getShaderParameter: () => true,
-        getProgramParameter: () => true,
+        ACTIVE_ATTRIBUTES: 0x8B89,
+        ACTIVE_UNIFORM_BLOCKS: 0x8A36,
+        // No active attributes or uniform blocks; everything else (e.g. LINK_STATUS) reports success.
+        getProgramParameter: (_program: unknown, pname: unknown) => pname === 0x8B89 || pname === 0x8A36 ? 0 : true,
         getExtension: () => null,
     };
     const gl = new Proxy({}, {
         get: (_target, prop: string) => {
+            if (typeof special[prop] === "number") return special[prop];
             const fn = special[prop] ?? (() => undefined);
             return (...args: unknown[]) => {
                 (calls[prop] ??= []).push(args);

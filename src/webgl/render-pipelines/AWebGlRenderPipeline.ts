@@ -1,6 +1,6 @@
 import {
     ARenderPipeline,
-    GeometryFormat,
+    GeometryFormat, GeometryUtilities,
     type IBlendState, type IFramework, type IIndexBuffer, type IPrimitiveState, type IVertexBuffer,
     State
 } from "../../api/index.ts";
@@ -69,42 +69,46 @@ export abstract class AWebGlRenderPipeline extends ARenderPipeline {
     public vertexBufferLayouts: VertexBufferLayout[] = null!;
 
     /**
-     * Provide WebGL buffers for the render pipeline.
-     * This method should be implemented by subclasses to provide the necessary buffers
+     * Provide the WebGL vertex buffer for the render pipeline.
+     * This method should be implemented by subclasses to provide the necessary buffer
      * for creatine the vertex array object.
-     * @returns An array of WebGLBuffer objects to be used in the vertex array object.
+     * @returns The WebGLBuffer to be used in the vertex array object, or null if there is none.
      */
-    protected abstract _provideBuffers(): WebGLBuffer[] | null | undefined;
+    protected abstract _provideBuffer(): WebGLBuffer | null;
 
     /**
      * Creates the vertex array object for the render pipeline.
-     *  This method binds the provided buffers and sets up the vertex attribute pointers based on the vertex buffer layouts.
+     * This method binds the provided buffers and sets up the vertex attribute pointers based on the vertex buffer layouts.
      */
     protected _createVertexArrayObject(): void {
         this._vertexArrayObject = this._gl.createVertexArray();
-        const buffers = this._provideBuffers();
+        const buffer = this._provideBuffer();
 
-        if (!buffers || buffers.length === 0) {
+        if (!buffer) {
             return;
         }
 
-        for (let i = 0; i < this.vertexBufferLayouts.length; i++) {
-            const layout = this.vertexBufferLayouts[i];
-            const buffer = buffers[i];
+        this._gl.bindVertexArray(this._vertexArrayObject);
+        this._gl.bindBuffer(this._gl.ARRAY_BUFFER, buffer);
 
-            this._gl.bindVertexArray(this._vertexArrayObject);
-            this._gl.bindBuffer(this._gl.ARRAY_BUFFER, buffer);
+        const stride = this._reflection.inputs
+            .map(x => GeometryUtilities.vertexFormatSize(x.format))
+            .reduce((total, attrSize) => total + attrSize, 0);
 
-            const stride = layout.arrayStride;
-            for (const attribute of layout.attributes) {
+        const expectedStride = GeometryUtilities.stride(this.geometryFormat);
+        if (stride !== expectedStride) {
+            throw new Error(`AWebGlRenderPipeline._createVertexArrayObject (${this.constructor.name}): shader inputs give a vertex stride of ${stride} bytes, but geometry format ${GeometryFormat[this.geometryFormat]} requires ${expectedStride} bytes; the shader inputs may be missing unused attributes.`);
+        }
 
-                const size = WebGlConverter.convertVertexFormat(attribute.format);
-                const index = attribute.shaderLocation;
-                const offset = attribute.offset;
 
-                this._gl.enableVertexAttribArray(index);
-                this._gl.vertexAttribPointer(index, size, this._gl.FLOAT, false, stride, offset);
-            }
+        const attribs = this._reflection.inputs.sort((a, b) => a.location - b.location);
+
+        let offset = 0;
+        for(const attrib of attribs) {
+            const size = GeometryUtilities.vertexFormatSize(attrib.format);
+            this._gl.enableVertexAttribArray(attrib.location);
+            this._gl.vertexAttribPointer(attrib.location, WebGlConverter.convertVertexFormat(attrib.format), this._gl.FLOAT, false, stride, offset);
+            offset += size;
         }
     }
 
@@ -117,8 +121,7 @@ export abstract class AWebGlRenderPipeline extends ARenderPipeline {
         for(let i = 0; i < this.reflection.activeUniformBlocks.length; ++i) {
             const uniformBlock = this.reflection.activeUniformBlocks[i];
             const blockIndex = this._gl.getUniformBlockIndex(this._program, uniformBlock.name);
-            this._gl.uniformBlockBinding(this._program, blockIndex, i);
-            uniformBlock.binding = i;
+            this._gl.uniformBlockBinding(this._program, blockIndex, uniformBlock.location);
         }
     }
 

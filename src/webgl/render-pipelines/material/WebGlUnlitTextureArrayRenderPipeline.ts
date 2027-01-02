@@ -38,7 +38,6 @@ export class WebGlUnlitTextureArrayRenderPipeline extends AWebGlRenderPipeline i
     private _projectionViewBuffer: WebGlUniformBuffer;
     private _modelBuffer: WebGlUniformBuffer;
     private _materialBuffer: WebGlUniformBuffer;
-    private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
     /**
@@ -131,20 +130,16 @@ export class WebGlUnlitTextureArrayRenderPipeline extends AWebGlRenderPipeline i
 
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
         this._setupUniformBuffers();
-        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
-        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.binding;
-        this._materialBinding = this._reflection.activeUniformBlocks.find(b => b.name === "MaterialBuffer")!.binding;
+        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.location;
+        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.location;
+        this._materialBinding = this._reflection.activeUniformBlocks.find(b => b.name === "MaterialBuffer")!.location;
         super.initialize();
         this._state = State.INITIALIZED;
     }
 
     /** @inheritDoc */
-    protected _provideBuffers(): WebGLBuffer[] | undefined | null {
-        if (this._lastVertexBuffer === null) {
-            return null;
-        }
-        this._buffersArray[0] = this._lastVertexBuffer.buffer!;
-        return this._buffersArray;
+    protected _provideBuffer(): WebGLBuffer | null {
+        return this._lastVertexBuffer?.buffer ?? null;
     }
 
     /**

@@ -175,7 +175,7 @@ export class UnlitCubeMaterial implements IMaterial {
     /**
      * The geometry format.
      */
-    public readonly geometryFormat = GeometryFormat.POS3_COLOR4_TEXTURECOORDS2;
+    public readonly geometryFormat = GeometryFormat.POS3_COLOR4;
 
     /** @inheritDoc */
     public beforeRender(): void {
