@@ -39,7 +39,8 @@
   },
   "dependencies": {
     "gl-matrix": "^3.4.4",
-    "ris-ktx2": "^0.6.0"
+    "ris-ktx2": "^0.6.0",
+    "wgsl_reflect": "^1.8.0"
   },
   "files": [
     "dist",

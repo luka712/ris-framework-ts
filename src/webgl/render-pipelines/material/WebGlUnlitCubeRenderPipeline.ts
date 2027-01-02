@@ -19,10 +19,6 @@ import {type IIndexBuffer, IndexBufferType} from "../../../api/index.ts";
 import type {WebGlSampler} from "../../sampler/webgl-sampler.ts";
 import {WebGlTextureFactory} from "../../texture/WebGlTextureFactory.ts";
 
-const CAMERA_BINDING_POINT = 0;
-const MODEL_BINDING_POINT = 1;
-const MATERIAL_BINDING_POINT = 2;
-
 /**
  * A WebGL unlit cube render pipeline.
  * @internal
@@ -34,9 +30,9 @@ export class WebGlUnlitCubeRenderPipeline extends AWebGlRenderPipeline implement
     private _projectionViewBuffer: WebGlUniformBuffer;
     private _modelBuffer: WebGlUniformBuffer;
     private _materialBuffer: WebGlUniformBuffer;
-    private _cameraBlockIndex: number = -1;
-    private _modelBlockIndex: number = -1;
-    private _materialBlockIndex: number = -1;
+    private _cameraBinding!: number;
+    private _modelBinding!: number;
+    private _materialBinding!: number;
     private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
@@ -126,14 +122,13 @@ export class WebGlUnlitCubeRenderPipeline extends AWebGlRenderPipeline implement
     public override initialize(): void {
         const module = this._framework.content.loadShaderModule("unlit_cube_material") as WebGlShaderModule;
         this._program = module.program!;
+        this._reflection = module.reflection!;
         this._texture = (this._framework.textureFactory as WebGlTextureFactory).getOrCreateDefaultCubeTexture();
-        this._cameraBlockIndex = this._gl.getUniformBlockIndex(this._program, "CameraBuffer");
-        this._gl.uniformBlockBinding(this._program, this._cameraBlockIndex, CAMERA_BINDING_POINT);
-        this._modelBlockIndex = this._gl.getUniformBlockIndex(this._program, "ModelBuffer");
-        this._gl.uniformBlockBinding(this._program, this._modelBlockIndex, MODEL_BINDING_POINT);
-        this._materialBlockIndex = this._gl.getUniformBlockIndex(this._program, "MaterialBuffer");
-        this._gl.uniformBlockBinding(this._program, this._materialBlockIndex, MATERIAL_BINDING_POINT);
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
+        this._setupUniformBuffers();
+        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
+        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.binding;
+        this._materialBinding = this._reflection.activeUniformBlocks.find(b => b.name === "MaterialBuffer")!.binding;
         super.initialize();
         this._state = State.INITIALIZED;
     }
@@ -171,9 +166,9 @@ export class WebGlUnlitCubeRenderPipeline extends AWebGlRenderPipeline implement
         this._gl.useProgram(this._program);
         this._gl.bindVertexArray(this._vertexArrayObject);
         this._gl.bindBuffer(this._gl.ELEMENT_ARRAY_BUFFER, webGlIndexBuffer.buffer);
-        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, CAMERA_BINDING_POINT, this._projectionViewBuffer.glBuffer!);
-        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, MODEL_BINDING_POINT, this._modelBuffer.glBuffer!);
-        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, MATERIAL_BINDING_POINT, this._materialBuffer.glBuffer!);
+        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, this._cameraBinding, this._projectionViewBuffer.glBuffer!);
+        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, this._modelBinding, this._modelBuffer.glBuffer!);
+        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, this._materialBinding, this._materialBuffer.glBuffer!);
         this._gl.activeTexture(this._gl.TEXTURE0);
         this._gl.bindTexture(this._gl.TEXTURE_CUBE_MAP, this._texture!.glTexture);
         this._gl.bindSampler(0, webGlSampler.glSampler);

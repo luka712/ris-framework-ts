@@ -6,6 +6,7 @@ import type { IVertexBufferLayout } from "../../buffers/IVertexBufferLayout.ts";
 import type { IVertexBuffer } from "../../buffers/IVertexBuffer.ts";
 import type { IIndexBuffer } from "../../buffers/IIndexBuffer.ts";
 import { State } from "../../../data/State.ts";
+import type {ShaderReflection} from "../../../shader/ShaderReflection.ts";
 
 /** The base class for render pipelines. Holds the unique id and the lifecycle state. */
 export abstract class ARenderPipeline implements IRenderPipeline {
@@ -14,6 +15,9 @@ export abstract class ARenderPipeline implements IRenderPipeline {
 
     /** The lifecycle state. Defaults to {@link State.CREATED}. */
     protected _state: State = State.CREATED;
+
+    /** The shader reflection. Must be set by implementing classes. */
+    protected _reflection: ShaderReflection = null!;
 
     /** The constructor. */
     protected constructor() {
@@ -35,6 +39,11 @@ export abstract class ARenderPipeline implements IRenderPipeline {
     public get state(): State {
         return this._state;
     }
+
+    /** @inheritDoc */
+    public get reflection(): ShaderReflection {
+        return this._reflection;
+}
 
     /** @inheritDoc */
     public abstract readonly blendState: IBlendState;

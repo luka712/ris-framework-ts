@@ -1,11 +1,10 @@
-import { type IShaderModule, MODULE_INCLUDE_KEYWORD } from "./IShaderModule.ts";
+import { type ShaderModule, MODULE_INCLUDE_KEYWORD } from "./ShaderModule.ts";
 import { ShaderStage } from "./ShaderStage.ts";
 import { type InternalShader } from "../content/ShaderModuleContent.ts";
+import type { ShaderReflection } from "./ShaderReflection.ts";
 
 
-
-
-export abstract class AShaderModule implements IShaderModule {
+export abstract class AShaderModule implements ShaderModule {
 
     /** Resolved include paths, cached on this instance. By default, empty. The shared registry is not modified. */
     private readonly _modules: { [path: string]: InternalShader } = {};
@@ -14,12 +13,14 @@ export abstract class AShaderModule implements IShaderModule {
         "gm",
     );
 
-
     /** @inheritDoc */
     public stages: ShaderStage[] = [];
 
     /** @inheritDoc */
     public nativeHandle?: any;
+
+    /** @inheritDoc */
+    public reflection: ShaderReflection = null!;
 
     /** The module content. */
     protected abstract readonly shaderModuleContent: { [id: string]: InternalShader };

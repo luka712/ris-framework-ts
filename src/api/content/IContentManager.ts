@@ -2,7 +2,7 @@ import type { ICamera } from "../camera/ICamera.ts";
 import type { GeometryFormat } from "../geometry/GeometryFormat.ts";
 import type { IRenderableMesh } from "../meshes/IRenderableMesh.ts";
 import type { IShaderModuleLoader } from "../shader/IShaderModuleLoader.ts";
-import type { IShaderModule } from "../shader/IShaderModule.ts";
+import type { ShaderModule } from "../shader/ShaderModule.ts";
 import type { ITexture2D } from "../gpu/texture/ITexture2D.ts";
 import type {ITextureDescriptor} from "../gpu/texture/ITextureDescriptor.ts";
 import {ContentConfig} from "./ContentConfig.ts";
@@ -44,7 +44,7 @@ export interface IContentManager {
      * e.g. `##DIRECTIONAL_LIGHT_COUNT##` with the value for `DIRECTIONAL_LIGHT_COUNT`. By default, none.
      * @returns The shader module.
      */
-    loadShaderModule(shaderAssetId: string, keyValueDictionary?: { [id:string]: number}): IShaderModule;
+    loadShaderModule(shaderAssetId: string, keyValueDictionary?: { [id:string]: number}): ShaderModule;
 
     /**
      * Loads a texture2D from an image file or a `.ktx2` file.

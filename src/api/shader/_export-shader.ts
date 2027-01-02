@@ -1,3 +1,3 @@
 export * from "./ShaderStage.ts";
-export * from "./IShaderModule.ts";
+export * from "./ShaderModule.ts";
 export * from "./IShaderModuleLoader.ts";

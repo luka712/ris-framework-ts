@@ -1,4 +1,4 @@
-import type {IFramework, IShaderModule, IShaderModuleLoader} from "../../api/index.ts";
+import type {IFramework, ShaderModule, IShaderModuleLoader} from "../../api/index.ts";
 import {shaderModuleCacheKey} from "../../webgl/shader/WebGlShaderModuleLoader.ts";
 import {WebGpuShaderModule} from "./WebGpuShaderModule.ts";
 
@@ -18,7 +18,7 @@ export class WebGpuShaderModuleLoader implements IShaderModuleLoader {
     }
 
     /** @inheritDoc */
-    public load(shaderModuleId: string, keyValueDictionary?: { [id: string]: number }): IShaderModule {
+    public load(shaderModuleId: string, keyValueDictionary?: { [id: string]: number }): ShaderModule {
         const key = shaderModuleCacheKey(shaderModuleId, keyValueDictionary);
         let module = this._shaderModules.get(key);
         if (!module) {

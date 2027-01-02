@@ -3,6 +3,7 @@ import {WebGlUtilities} from "../utilities/WebGlUtilities.ts";
 import {type IFramework, ShaderStage} from "../../api";
 import {GlslShaderModuleContent, type InternalShader} from "../../api/content/ShaderModuleContent.ts";
 import { AShaderModule } from "../../api/shader/AShaderModule.ts";
+import type {ShaderReflection, ShaderUniformBlock} from "../../api/shader/ShaderReflection.ts";
 
 
 
@@ -29,6 +30,7 @@ export class WebGlShaderModule extends AShaderModule {
         this._graphicsDevice = framework.graphicsDevice as WebGlGraphicsDevice;
         this._gl = this._graphicsDevice.gl;
         this._program = this._loadShaders(shaderFilePath, keyValueDictionary);
+        this.reflection = this._createReflectionData(this._program);/**/
     }
 
     /** @inheritdoc */
@@ -100,6 +102,53 @@ export class WebGlShaderModule extends AShaderModule {
         this._gl.deleteShader(fragmentShader);
 
         return program;
+    }
+
+    private _createReflectionData(program: WebGLProgram): ShaderReflection {
+
+        const gl = this._gl;
+
+        // Uniform blocks.
+        const activeUniformBlocks: ShaderUniformBlock[] = [];
+
+        const blockCount = gl.getProgramParameter(
+            program,
+            gl.ACTIVE_UNIFORM_BLOCKS
+        );
+
+        for (let i = 0; i < blockCount; i++) {
+            const name = gl.getActiveUniformBlockName(program, i) as string;
+
+            const blockSize = gl.getActiveUniformBlockParameter(
+                program,
+                i,
+                gl.UNIFORM_BLOCK_DATA_SIZE
+            ) as number;
+
+            const binding = gl.getActiveUniformBlockParameter(
+                program,
+                i,
+                gl.UNIFORM_BLOCK_BINDING
+            ) as number;
+
+            /*
+            const indices = gl.getActiveUniformBlockParameter(
+                program,
+                i,
+                gl.UNIFORM_BLOCK_ACTIVE_UNIFORM_INDICES
+            );
+             */
+
+            activeUniformBlocks.push({
+                name,
+                blockSize,
+                binding,
+            });
+        }
+
+        return {
+            activeUniformBlocks,
+        }
     }
 
     /** @inheritdoc */

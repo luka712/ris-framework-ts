@@ -29,9 +29,9 @@ import {WebGlTextureFactory} from "../../texture/WebGlTextureFactory.ts";
  */
 export class WebGlUnlitTextureArrayRenderPipeline extends AWebGlRenderPipeline implements IUnlitTextureArrayRenderPipeline {
 
-    private static readonly CAMERA_BINDING_POINT = 0;
-    private static readonly MODEL_BINDING_POINT = 1;
-    private static readonly MATERIAL_BINDING_POINT = 2;
+    private _cameraBinding!: number;
+    private _modelBinding!: number;
+    private _materialBinding!: number;
 
     private _texture: WebGlTexture2DArray = null!;
     private _sampler?: WebGlSampler;
@@ -126,17 +126,14 @@ export class WebGlUnlitTextureArrayRenderPipeline extends AWebGlRenderPipeline i
     public override initialize(): void {
         const module = this._framework.content.loadShaderModule("unlit_texture_array_material") as WebGlShaderModule;
         this._program = module.program!;
+        this._reflection = module.reflection!;
         this._texture = (this._framework.textureFactory as WebGlTextureFactory).getOrCreateDefaultTexture2DArray();
 
-        const gl = this._gl;
-        gl.uniformBlockBinding(this._program, gl.getUniformBlockIndex(this._program, "CameraBuffer"),
-            WebGlUnlitTextureArrayRenderPipeline.CAMERA_BINDING_POINT);
-        gl.uniformBlockBinding(this._program, gl.getUniformBlockIndex(this._program, "ModelBuffer"),
-            WebGlUnlitTextureArrayRenderPipeline.MODEL_BINDING_POINT);
-        gl.uniformBlockBinding(this._program, gl.getUniformBlockIndex(this._program, "MaterialBuffer"),
-            WebGlUnlitTextureArrayRenderPipeline.MATERIAL_BINDING_POINT);
-
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
+        this._setupUniformBuffers();
+        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
+        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.binding;
+        this._materialBinding = this._reflection.activeUniformBlocks.find(b => b.name === "MaterialBuffer")!.binding;
         super.initialize();
         this._state = State.INITIALIZED;
     }
@@ -179,9 +176,9 @@ export class WebGlUnlitTextureArrayRenderPipeline extends AWebGlRenderPipeline i
         gl.useProgram(this._program);
         gl.bindVertexArray(this._vertexArrayObject);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, webGlIndexBuffer.buffer);
-        gl.bindBufferBase(gl.UNIFORM_BUFFER, WebGlUnlitTextureArrayRenderPipeline.CAMERA_BINDING_POINT, this._projectionViewBuffer.glBuffer!);
-        gl.bindBufferBase(gl.UNIFORM_BUFFER, WebGlUnlitTextureArrayRenderPipeline.MODEL_BINDING_POINT, this._modelBuffer.glBuffer!);
-        gl.bindBufferBase(gl.UNIFORM_BUFFER, WebGlUnlitTextureArrayRenderPipeline.MATERIAL_BINDING_POINT, this._materialBuffer.glBuffer!);
+        gl.bindBufferBase(gl.UNIFORM_BUFFER, this._cameraBinding, this._projectionViewBuffer.glBuffer!);
+        gl.bindBufferBase(gl.UNIFORM_BUFFER, this._modelBinding, this._modelBuffer.glBuffer!);
+        gl.bindBufferBase(gl.UNIFORM_BUFFER, this._materialBinding, this._materialBuffer.glBuffer!);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._texture.glTexture);
         gl.bindSampler(0, webGlSampler.glSampler);

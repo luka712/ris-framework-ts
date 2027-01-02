@@ -2,8 +2,9 @@ import type {WebGpuGraphicsDevice} from "../WebGpuGraphicsDevice.ts";
 import {WebGpuUtilities} from "../utilities/WebGpuUtilities.ts";
 import {type IFramework, ShaderStage} from "../../api";
 import {WgslShaderModuleContent, type InternalShader} from "../../api/content/ShaderModuleContent.ts";
-import { AShaderModule } from "../../api/shader/AShaderModule.ts";
-
+import {AShaderModule} from "../../api/shader/AShaderModule.ts";
+import type {ShaderReflection} from "../../api/shader/ShaderReflection.ts";
+import { WgslReflect } from "wgsl_reflect";
 
 
 /**
@@ -35,20 +36,16 @@ export class WebGpuShaderModule extends AShaderModule {
     /** @inheritdoc */
     protected shaderModuleContent: { [id: string]: InternalShader; } = WgslShaderModuleContent;
 
-    /**
-     * The GPU shader module with the vertex and fragment entry points. Undefined when the content has no `shader`, or after {@link dispose}.
-     */
+    /**The GPU shader module with the vertex and fragment entry points. Undefined when the content has no `shader`, or after {@link dispose}.*/
     public get shader(): GPUShaderModule | undefined {
         return this._shader;
     }
 
-    /**
-     * The GPU shader module with the compute entry point. Undefined when the content has no `compute`, or after {@link dispose}.
-     */
+    /**The GPU shader module with the compute entry point. Undefined when the content has no `compute`, or after {@link dispose}.*/
     public get compute(): GPUShaderModule | undefined {
         return this._compute;
     }
-    
+
     /**
      * Replaces each full-line `#include "path"` with that module's source.
      * A path is inserted once. A repeat, including through nesting or a cycle, is removed.
@@ -76,6 +73,18 @@ export class WebGpuShaderModule extends AShaderModule {
         return result + shaderSource.slice(cursor);
     }
 
+    private _createReflectionData(source: string): ShaderReflection {
+        const reflect = new WgslReflect(source);
+
+        console.dir(reflect);
+
+        // TODO: test
+
+        return {
+            activeUniformBlocks : []
+        }
+    }
+
     /**
      * Builds the GPU shader modules for `shaderFilePath`: expands includes, replaces `##KEY##` tokens, and creates the modules.
      * @param shaderFilePath Key in {@link WgslShaderModuleContent}.
@@ -99,9 +108,11 @@ export class WebGpuShaderModule extends AShaderModule {
 
         if (shaderSource !== undefined) {
             shaderSource = this._injectModules(shaderSource);
+            this.reflection = this._createReflectionData(shaderSource);
         }
         if (computeSource !== undefined) {
             computeSource = this._injectModules(computeSource);
+            this.reflection = this._createReflectionData(computeSource);
         }
 
         if (keyValueDictionary) {

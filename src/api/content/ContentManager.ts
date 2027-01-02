@@ -1,6 +1,6 @@
 import { ColorSpace } from "../gpu/enums.ts";
 import {
-    type IShaderModule,
+    type ShaderModule,
     type IContentManager,
     type IShaderModuleLoader,
     type ITexture2D,
@@ -78,7 +78,7 @@ export class ContentManager implements IContentManager {
     }
 
     /** @inheritDoc */
-    public loadShaderModule(shaderModuleId: string, keyValueDictionary?: { [id: string]: number }): IShaderModule {
+    public loadShaderModule(shaderModuleId: string, keyValueDictionary?: { [id: string]: number }): ShaderModule {
         return this.shaderModuleLoader.load(shaderModuleId, keyValueDictionary);
     }
 

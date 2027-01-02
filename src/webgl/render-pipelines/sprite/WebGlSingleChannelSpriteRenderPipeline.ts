@@ -23,12 +23,11 @@ import { WebGlTextureFactory } from "../../texture/WebGlTextureFactory.ts";
 /** A WebGL implementation of the single channel sprite render pipeline. */
 export class WebGlSingleChannelSpriteRenderPipeline extends AWebGlRenderPipeline implements ISingleChannelSpriteRenderPipeline {
 
-    private readonly _cameraBindingPoint: number = 0;
+    private _cameraBinding!: number;
 
     private _texture: WebGlTexture2D = null!;
     private _sampler?: WebGlSampler;
     private _projectionViewBuffer: WebGlUniformBuffer;
-    private _cameraBlockIndex: number = -1;
     private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
@@ -79,8 +78,11 @@ export class WebGlSingleChannelSpriteRenderPipeline extends AWebGlRenderPipeline
 
         const module = this._framework.content.loadShaderModule("sprite_single_channel") as WebGlShaderModule;
         this._program = module.program!;
+        this._reflection = module.reflection!;
         this._createResources();
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
+        this._setupUniformBuffers();
+        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
         super.initialize();
         this._state = State.INITIALIZED;
     }
@@ -88,9 +90,6 @@ export class WebGlSingleChannelSpriteRenderPipeline extends AWebGlRenderPipeline
     private _createResources(): void {
         {
             this._texture = (this._framework.textureFactory as WebGlTextureFactory).getOrCreateDefaultTexture2D();
-
-            this._cameraBlockIndex = this._gl.getUniformBlockIndex(this._program, "CameraBuffer");
-            this._gl.uniformBlockBinding(this._program, this._cameraBlockIndex, this._cameraBindingPoint);
         }
     }
 
@@ -131,7 +130,7 @@ export class WebGlSingleChannelSpriteRenderPipeline extends AWebGlRenderPipeline
         // Bind the vao. It contains all the information about the vertex buffer layout ( vertices + instances)
         this._gl.bindVertexArray(this._vertexArrayObject);
         this._gl.bindBuffer(this._gl.ELEMENT_ARRAY_BUFFER, webGlIndexBuffer.buffer);
-        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, this._cameraBindingPoint, this._projectionViewBuffer.glBuffer!);
+        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, this._cameraBinding, this._projectionViewBuffer.glBuffer!);
         this._gl.activeTexture(this._gl.TEXTURE0);
         this._gl.bindTexture(this._gl.TEXTURE_2D, this._texture!.glTexture);
         this._gl.bindSampler(0, webGlSampler.glSampler);

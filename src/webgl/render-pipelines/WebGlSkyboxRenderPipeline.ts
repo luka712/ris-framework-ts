@@ -28,8 +28,8 @@ import type {WebGlSampler} from "../sampler/webgl-sampler.ts";
  */
 export class WebGlSkyboxRenderPipeline extends AWebGlRenderPipeline implements ISkyboxRenderPipeline {
 
-    private static readonly PROJECTION_BINDING_POINT: number = 0;
-    private static readonly VIEW_BINDING_POINT: number = 1;
+    private _projectionBinding!: number;
+    private _viewBinding!: number;
 
     private _texture: WebGlCubeTexture = null!;
     private _sampler?: WebGlSampler;
@@ -98,23 +98,18 @@ export class WebGlSkyboxRenderPipeline extends AWebGlRenderPipeline implements I
 
         const module = this._framework.content.loadShaderModule("skybox") as WebGlShaderModule;
         this._program = module.program!;
+        this._reflection = module.reflection!;
         this._createResources();
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Layout()];
+        this._setupUniformBuffers();
+        this._projectionBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ProjectionBuffer")!.binding;
+        this._viewBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ViewBuffer")!.binding;
         super.initialize();
         this._state = State.INITIALIZED;
     }
 
     private _createResources(): void {
         this._texture = (this._framework.textureFactory as WebGlTextureFactory).getOrCreateDefaultCubeTexture();
-
-        this._gl.uniformBlockBinding(
-            this._program,
-            this._gl.getUniformBlockIndex(this._program, "ProjectionBuffer"),
-            WebGlSkyboxRenderPipeline.PROJECTION_BINDING_POINT);
-        this._gl.uniformBlockBinding(
-            this._program,
-            this._gl.getUniformBlockIndex(this._program, "ViewBuffer"),
-            WebGlSkyboxRenderPipeline.VIEW_BINDING_POINT);
     }
 
     /** @inheritdoc */
@@ -152,8 +147,8 @@ export class WebGlSkyboxRenderPipeline extends AWebGlRenderPipeline implements I
         // Bind the vao. It contains all the information about the vertex buffer layout ( vertices + instances)
         this._gl.bindVertexArray(this._vertexArrayObject);
         this._gl.bindBuffer(this._gl.ELEMENT_ARRAY_BUFFER, webGlIndexBuffer.buffer);
-        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, WebGlSkyboxRenderPipeline.PROJECTION_BINDING_POINT, this._projectionBuffer.glBuffer!);
-        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, WebGlSkyboxRenderPipeline.VIEW_BINDING_POINT, this._viewBuffer.glBuffer!);
+        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, this._projectionBinding, this._projectionBuffer.glBuffer!);
+        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, this._viewBinding, this._viewBuffer.glBuffer!);
         this._gl.activeTexture(this._gl.TEXTURE0);
         this._gl.bindTexture(this._gl.TEXTURE_CUBE_MAP, this._texture!.glTexture);
         this._gl.bindSampler(0, webGlSampler.glSampler);

@@ -46,9 +46,6 @@ export interface InternalShader {
 
     /** The WGSL render program, or a module body (GLSL or WGSL) pulled in with `#include`. By default, absent. */
     shader?: string;
-
-    /** The reflection data. By default, absent. Built-in GLSL entries set `{}`. */
-    reflection?: any; // This will be type in the future.
 }
 
 /**
@@ -56,79 +53,67 @@ export interface InternalShader {
  * Programs set `vertex` and `fragment`; modules set `path` and `shader` and are pulled in with `#include "<path>"`.
  * @internal
  */
-export const GlslShaderModuleContent : {[id: string]: InternalShader} = {
+export const GlslShaderModuleContent: { [id: string]: InternalShader } = {
 
     "main_render_target": {
         "vertex": mainRenderTargetVS,
         "fragment": mainRenderTargetFS,
-        "reflection": {}
     },
 
     "sprite": {
         "vertex": spriteVS,
         "fragment": spriteFS,
-        "reflection": {}
     },
 
     "sprite_single_channel": {
         "vertex": spriteSingleChannelVS,
         "fragment": spriteSingleChannelFS,
-        "reflection": {}
     },
 
     "sprite_two_channel": {
         "vertex": spriteTwoChannelVS,
         "fragment": spriteTwoChannelFS,
-        "reflection": {}
     },
 
     skybox: {
         vertex: skyboxVS,
         fragment: skyboxFS,
-        reflection: {}
     },
 
     inspect_texture_mips: {
         vertex: inspectTextureMipsVS,
         fragment: inspectTextureMipsFS,
-        reflection: {}
     },
 
     inspect_texture_array: {
         vertex: inspectTextureArrayVS,
         fragment: inspectTextureArrayFS,
-        reflection: {}
     },
 
     "unlit_material": {
         "vertex": unlitMaterialVS,
         "fragment": unlitMaterialFS,
-        "reflection": {}
     },
 
     // Shares the unlit vertex shader; the fragment shader samples a sampler2DArray.
     unlit_texture_array_material: {
         vertex: unlitMaterialVS,
         fragment: unlitTextureArrayMaterialFS,
-        reflection: {}
     },
 
     unlit_cube_material: {
         vertex: unlitCubeMaterialVS,
         fragment: unlitCubeMaterialFS,
-        reflection: {}
     },
 
     "forward_blinn_phong_material": {
         "vertex": forwardBlinnPhongVS,
         "fragment": forwardBlinnPhongFS,
-        "reflection": {}
     },
 
     color_conversion: {
         path: "modules/color_conversion.glsl",
         shader: colorConversion,
-        reflection: {}
     }
 }
 
@@ -161,29 +146,26 @@ export const WgslShaderModuleContent: { [id: string]: InternalShader } = {
     unlit_material: {
         shader: unlitMaterial
     },
-    unlit_texture_array_material: { shader: unlitTextureArrayMaterial },
-    unlit_cube_material: { shader: unlitCubeMaterial },
-    forward_blinn_phong_material: { shader: forwardBlinnPhongMaterial },
-    sprite: { shader: sprite },
-    sprite_single_channel: { shader: spriteSingleChannel },
-    sprite_two_channel: { shader: spriteTwoChannel },
-    inspect_texture_mips: { shader: inspectTextureMips },
-    inspect_texture_array: { shader: inspectTextureArrayWgsl },
-    skybox: { shader: skyboxWgsl },
+    unlit_texture_array_material: {shader: unlitTextureArrayMaterial},
+    unlit_cube_material: {shader: unlitCubeMaterial},
+    forward_blinn_phong_material: {shader: forwardBlinnPhongMaterial},
+    sprite: {shader: sprite},
+    sprite_single_channel: {shader: spriteSingleChannel},
+    sprite_two_channel: {shader: spriteTwoChannel},
+    inspect_texture_mips: {shader: inspectTextureMips},
+    inspect_texture_array: {shader: inspectTextureArrayWgsl},
+    skybox: {shader: skyboxWgsl},
     color_conversion: {
         path: "modules/color_conversion.wgsl",
         shader: colorConversionWgsl,
-        reflection: {}
     },
     mesh_vertex: {
         path: "modules/mesh_vertex.wgsl",
         shader: meshVertexWgsl,
-        reflection: {}
     },
     resize: {
         path: "modules/resize.wgsl",
         shader: resizeWgsl,
-        reflection: {}
     },
     downsample_texture: {
         compute: downsampleTextureWgsl,

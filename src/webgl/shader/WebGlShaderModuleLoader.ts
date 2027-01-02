@@ -1,5 +1,5 @@
 import WebGlShaderModule from "./WebGlShaderModule.ts";
-import type {IFramework, IShaderModule} from "../../api/index.ts";
+import type {IFramework, ShaderModule} from "../../api/index.ts";
 
 
 /**
@@ -33,7 +33,7 @@ export class WebGlShaderModuleLoader {
     }
 
     /** @inheritDoc */
-    public load(assetFilePathOrIdentifier: string, keyValueDictionary?: {[id:string]: number} ): IShaderModule {
+    public load(assetFilePathOrIdentifier: string, keyValueDictionary?: {[id:string]: number} ): ShaderModule {
 
         // Here something like 'sprite' is provided, we must resolve it.
 

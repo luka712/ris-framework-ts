@@ -28,7 +28,7 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
     private _indexBuffer: WebGLIndexBuffer = null!;
     private _mainRenderTarget: WebGlTexture2D = null!;
 
-    private static readonly FRAGMENT_DATA_BINDING_POINT = 0;
+    private _fragmentDataBinding!: number;
 
     /**
      * The `FragmentDataBuffer` (std140, 16 bytes), offsets in floats:
@@ -36,7 +36,6 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
      */
     private readonly _fragmentData = new Float32Array(4);
     private _fragmentDataBuffer: WebGlUniformBuffer | null = null;
-    private _fragmentDataBlockIndex = -1;
     private _outputColorSpace: OutputColorSpace = OutputColorSpace.NONE;
 
     /**
@@ -104,18 +103,18 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
     public initialize(): void {
         const shaderModule = this._framework.content.loadShaderModule("main_render_target") as WebGlShaderModule;
         this._program = shaderModule.program!;
+        this._reflection = shaderModule.reflection!;
         this._createResources();
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float2Layout()];
+        this._setupUniformBuffers();
+        this._fragmentDataBinding = this._reflection.activeUniformBlocks.find(b => b.name === "FragmentDataBuffer")!.binding;
         super.initialize();
 
         this._fragmentDataBuffer = this._framework.bufferFactory.createUniformBuffer(
             this._fragmentData,
             BufferUsage.UNIFORM | BufferUsage.COPY_DST,
             "Main Render Target Fragment Data Buffer") as WebGlUniformBuffer;
-        this._fragmentDataBlockIndex = this._gl.getUniformBlockIndex(this._program, "FragmentDataBuffer");
-        if (this._fragmentDataBlockIndex !== this._gl.INVALID_INDEX) {
-            this._gl.uniformBlockBinding(this._program, this._fragmentDataBlockIndex, WebGlMainRenderTargetRenderPipeline.FRAGMENT_DATA_BINDING_POINT);
-        } else {
+        if (!shaderModule.reflection.activeUniformBlocks.some(block => block.name === "FragmentDataBuffer")) {
             console.warn("WebGlMainRenderTargetRenderPipeline: uniform block 'FragmentDataBuffer' not found in the main_render_target shader.");
         }
 
@@ -160,7 +159,7 @@ export class WebGlMainRenderTargetRenderPipeline extends AWebGlRenderPipeline im
         this._gl.bindTexture(this._gl.TEXTURE_2D, this._mainRenderTarget.glTexture);
         this._gl.bindSampler(0, this._defaultTextureSampler.glSampler);
 
-        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, WebGlMainRenderTargetRenderPipeline.FRAGMENT_DATA_BINDING_POINT, this._fragmentDataBuffer!.glBuffer!);
+        this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER, this._fragmentDataBinding, this._fragmentDataBuffer!.glBuffer!);
 
         const indexType = this._indexBuffer.type == IndexBufferType.UINT_16 ? this._gl.UNSIGNED_SHORT : this._gl.UNSIGNED_INT;
         this._gl.drawElements(this._gl.TRIANGLES, this._indexBuffer.indicesCount, indexType, 0);

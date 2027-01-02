@@ -23,18 +23,15 @@ import { WebGlTextureFactory } from "../../texture/WebGlTextureFactory.ts";
 /** {@link IInspectTextureArrayRenderPipeline} for WebGL. Uses the `inspect_texture_array` GLSL shader (`sampler2DArray`). */
 export class WebGlInspectTextureArrayRenderPipeline extends AWebGlRenderPipeline implements IInspectTextureArrayRenderPipeline {
 
-    private static readonly CAMERA_BINDING_POINT = 0;
-    private static readonly MODEL_BINDING_POINT = 1;
-    private static readonly FRAGMENT_DATA_BINDING_POINT = 2;
+    private _cameraBinding!: number;
+    private _modelBinding!: number;
+    private _fragmentDataBinding!: number;
 
     private _texture: WebGlTexture2DArray = null!;
     private _sampler?: WebGlSampler;
     private _projectionViewBuffer: WebGlUniformBuffer;
     private _modelBuffer: WebGlUniformBuffer;
     private _textureConstantsBuffer: WebGlUniformBuffer;
-    private _cameraBlockIndex: number = -1;
-    private _modelBlockIndex: number = -1;
-    private _fragmentDataBlockIndex: number = -1;
     private _buffersArray: WebGLBuffer[] = [null!];
     private _lastVertexBuffer: WebGlVertexBuffer | null = null;
 
@@ -124,8 +121,13 @@ export class WebGlInspectTextureArrayRenderPipeline extends AWebGlRenderPipeline
 
         const module = this._framework.content.loadShaderModule("inspect_texture_array") as WebGlShaderModule;
         this._program = module.program!;
+        this._reflection = module.reflection!;
         this._createResources();
         this.vertexBufferLayouts = [VertexBufferLayout.createFloat3Float4Float2Layout()];
+        this._setupUniformBuffers();
+        this._cameraBinding = this._reflection.activeUniformBlocks.find(b => b.name === "CameraBuffer")!.binding;
+        this._modelBinding = this._reflection.activeUniformBlocks.find(b => b.name === "ModelBuffer")!.binding;
+        this._fragmentDataBinding = this._reflection.activeUniformBlocks.find(b => b.name === "FragmentDataBuffer")!.binding;
         super.initialize();
         this._state = State.INITIALIZED;
     }
@@ -133,15 +135,6 @@ export class WebGlInspectTextureArrayRenderPipeline extends AWebGlRenderPipeline
     private _createResources(): void {
         {
             this._texture = (this._framework.textureFactory as WebGlTextureFactory).getOrCreateDefaultTexture2DArray();
-
-            this._cameraBlockIndex = this._gl.getUniformBlockIndex(this._program, "CameraBuffer");
-            this._gl.uniformBlockBinding(this._program, this._cameraBlockIndex, WebGlInspectTextureArrayRenderPipeline.CAMERA_BINDING_POINT);
-
-            this._modelBlockIndex = this._gl.getUniformBlockIndex(this._program, "ModelBuffer");
-            this._gl.uniformBlockBinding(this._program, this._modelBlockIndex, WebGlInspectTextureArrayRenderPipeline.MODEL_BINDING_POINT);
-
-            this._fragmentDataBlockIndex = this._gl.getUniformBlockIndex(this._program, "FragmentDataBuffer");
-            this._gl.uniformBlockBinding(this._program, this._fragmentDataBlockIndex, WebGlInspectTextureArrayRenderPipeline.FRAGMENT_DATA_BINDING_POINT);
         }
     }
 
@@ -183,13 +176,13 @@ export class WebGlInspectTextureArrayRenderPipeline extends AWebGlRenderPipeline
         this._gl.bindVertexArray(this._vertexArrayObject);
         this._gl.bindBuffer(this._gl.ELEMENT_ARRAY_BUFFER, webGlIndexBuffer.buffer);
         this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER,
-            WebGlInspectTextureArrayRenderPipeline.CAMERA_BINDING_POINT,
+            this._cameraBinding,
             this._projectionViewBuffer.glBuffer!);
         this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER,
-            WebGlInspectTextureArrayRenderPipeline.MODEL_BINDING_POINT,
+            this._modelBinding,
             this._modelBuffer.glBuffer!);
         this._gl.bindBufferBase(this._gl.UNIFORM_BUFFER,
-            WebGlInspectTextureArrayRenderPipeline.FRAGMENT_DATA_BINDING_POINT,
+            this._fragmentDataBinding,
             this._textureConstantsBuffer.glBuffer!);
         this._gl.activeTexture(this._gl.TEXTURE0);
         this._gl.bindTexture(this._gl.TEXTURE_2D_ARRAY, this._texture!.glTexture);

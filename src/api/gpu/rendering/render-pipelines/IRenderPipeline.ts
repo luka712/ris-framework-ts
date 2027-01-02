@@ -6,6 +6,7 @@ import type { IIndexBuffer } from "../../buffers/IIndexBuffer.ts";
 import type { IVertexBuffer } from "../../buffers/IVertexBuffer.ts";
 import type { GeometryFormat } from "../../../geometry/GeometryFormat.ts";
 import type { State } from "../../../_export.ts";
+import type {ShaderReflection} from "../../../shader/ShaderReflection.ts";
 
 
 /**
@@ -38,6 +39,9 @@ export interface IRenderPipeline extends IDisposable {
 
     /** The geometry format required by the render pipeline. */
     readonly geometryFormat: GeometryFormat;
+    
+    /** The reflection metadata. */
+    readonly reflection: ShaderReflection;
 
     /**
      * Initializes the render pipeline.

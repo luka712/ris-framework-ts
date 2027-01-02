@@ -1,15 +1,15 @@
-import type { IContent } from "../content/IContent.ts";
+import type {IContent} from "../content/IContent.ts";
 import {ShaderStage} from "./ShaderStage.ts";
-
+import type {ShaderReflection} from "./ShaderReflection.ts";
 
 export const MODULE_INCLUDE_KEYWORD = "#include";
 
 /**
  * The shader module.
- This is the main interface for shaders.
- It represents a compiled shader that can be used to create shader pipelines.
+ * This is the main interface for shaders.
+ * It represents a compiled shader that can be used to create shader pipelines.
  */
-export interface IShaderModule extends IContent {
+export interface ShaderModule extends IContent {
 
     /**
      * The stages of the shader.
@@ -20,7 +20,10 @@ export interface IShaderModule extends IContent {
     /**
      * The native handle of the shader module.
      * In the case of OpenGL (ES), it is the shader program ID.
-      *In the case of WebGPU, it is the shader module.
+     * In the case of WebGPU, it is the shader module.
      */
     readonly nativeHandle?: any;
+
+    /**The reflection data. */
+    readonly reflection: ShaderReflection
 }

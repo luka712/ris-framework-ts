@@ -109,6 +109,20 @@ export abstract class AWebGlRenderPipeline extends ARenderPipeline {
     }
 
     /**
+     * Sets up the uniform buffer bindings.
+     * @protected
+     */
+    protected _setupUniformBuffers(): void {
+
+        for(let i = 0; i < this.reflection.activeUniformBlocks.length; ++i) {
+            const uniformBlock = this.reflection.activeUniformBlocks[i];
+            const blockIndex = this._gl.getUniformBlockIndex(this._program, uniformBlock.name);
+            this._gl.uniformBlockBinding(this._program, blockIndex, i);
+            uniformBlock.binding = i;
+        }
+    }
+
+    /**
      * Set up the pipeline state.
      *  This method should be called before rendering to set up the necessary pipeline state, such as blending, depth testing, etc.
      */
